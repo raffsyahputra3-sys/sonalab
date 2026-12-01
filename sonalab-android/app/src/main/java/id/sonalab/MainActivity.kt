@@ -103,6 +103,7 @@ class MainActivity : Activity() {
     private var bt: BtLink? = null
     private var adapter: BluetoothAdapter? = null
     private var tugasIzin: (() -> Unit)? = null
+    private val pembaru by lazy { Pembaru(this) }
 
     // ---------- tutor offline ----------
     private val tutor by lazy { Tutor() }
@@ -312,10 +313,17 @@ class MainActivity : Activity() {
         muatData()
         val sudahSambutan = getSharedPreferences("sonalab", Context.MODE_PRIVATE).getBoolean("sambutan_selesai", false)
         tampil(if (sudahSambutan) "siapkan" else "sambutan")
+        main.postDelayed({ if (!sedangUkur) pembaru.cekOtomatis() }, 2000)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        pembaru.lanjutkanSetelahIzin()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        pembaru.lepas()
         bt?.batal()
         tts?.shutdown()
         avatarWeb?.destroy()
@@ -644,8 +652,14 @@ class MainActivity : Activity() {
             tombol("Lanjut ke Ukur", utama = true) { simpanMasukan(); tampil("ukur") },
         ).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(16) })
         kol.addView(tv("Jangan dekatkan speaker ke telinga.", 12f, warna = TEKS_REDUP).apply {
-            gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(12))
+            gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(4))
         })
+        kol.addView(tv("Versi ${pembaru.versiTerpasang}  ·  Periksa pembaruan", 12f, warna = TEKS_REDUP).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(14))
+            isClickable = true
+            setOnClickListener { pembaru.cekManual() }
+        }, LinearLayout.LayoutParams(-1, -2))
         return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
     }
 

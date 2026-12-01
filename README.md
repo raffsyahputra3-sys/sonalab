@@ -194,11 +194,25 @@ Hasil uji pencocokan: set uji terpisah (pertanyaan yang tidak dipakai untuk meny
 
 ### Memasang di HP
 
-1. Salin `SonaLab.apk` ke kedua HP (kabel USB, Bluetooth, WhatsApp, atau Drive).
+1. Unduh APK terbaru dari halaman [**Releases**](https://github.com/raffsyahputra3-sys/sonalab/releases/latest) ke kedua HP (atau salin lewat kabel, WhatsApp, Drive).
 2. Buka file tersebut dan izinkan "pasang dari sumber tidak dikenal".
 3. Berikan izin **Mikrofon** dan **Perangkat di sekitar (Bluetooth)** saat diminta.
 
-APK berukuran sekitar 0,9 MB.
+APK berukuran sekitar 0,7 MB.
+
+### Pembaruan otomatis
+
+Saat dibuka dan ada internet (paling sering dua kali sehari), aplikasi memeriksa rilis terbaru di GitHub Releases. Bila ada versi lebih baru, muncul tawaran **Perbarui**; APK diunduh di dalam aplikasi dan pengguna cukup mengetuk **Pasang**. Pemeriksaan juga bisa dilakukan manual lewat tulisan *Versi … · Periksa pembaruan* di bawah layar Siapkan. Data pengukuran tetap tersimpan. Pengukuran sendiri tidak memakai internet.
+
+Android tidak mengizinkan aplikasi di luar Play Store memasang diri secara diam-diam, jadi satu ketukan **Pasang** dari pengguna tetap diperlukan.
+
+### Merilis versi baru (untuk pengembang)
+
+1. Naikkan `versionCode` (+1) dan `versionName` (mis. `1.1`) di `sonalab-android/app/build.gradle.kts`.
+2. `gradle assembleRelease` (butuh `keystore.properties` dan kunci rilis, yang **tidak** ada di repo).
+3. Buat rilis GitHub dengan tag `v` + versionName (mis. `v1.1`) dan lampirkan APK-nya. Isi catatan rilis akan tampil di dialog pembaruan.
+
+Semua versi harus ditandatangani **kunci rilis yang sama**; tanpa kunci itu, versi baru tidak bisa menimpa versi yang sudah terpasang.
 
 ### Membangun dari kode sumber
 
@@ -208,6 +222,7 @@ Dibutuhkan JDK 17, Gradle 8.7, dan Android SDK (platform 34, build-tools 34.0.0)
 cd sonalab-android
 # local.properties berisi: sdk.dir=<lokasi Android SDK>
 gradle assembleDebug          # APK: app/build/outputs/apk/debug/app-debug.apk
+gradle assembleRelease        # APK rilis bertanda tangan (butuh keystore.properties)
 gradle testDebugUnitTest      # uji simulasi pengukuran + uji tutor
 ```
 
@@ -218,7 +233,6 @@ gradle testDebugUnitTest      # uji simulasi pengukuran + uji tutor
 ```
 SONA LAB/
 ├── README.md                  dokumen ini
-├── SonaLab.apk                APK siap pasang (build terbaru)
 ├── gelo-avatar.html           avatar Kak Gelo (sumber asli + panel demo)
 ├── PRD.md, DESIGN.md,         dokumen perencanaan awal (versi web, satu HP + tabung)
 │   ROADMAP-MVP.md, KETERBARUAN-AI.md
@@ -229,6 +243,8 @@ SONA LAB/
 │       │   ├── Ranging.kt         chirp, FFT, korelasi, deteksi waktu tiba, regresi
 │       │   ├── Bt.kt              tautan Bluetooth Classic (RFCOMM)
 │       │   ├── GrafikView.kt      grafik dt terhadap D + garis regresi
+│       │   ├── Pembaru.kt         cek & pasang pembaruan dari GitHub Releases
+│       │   ├── PerangkatView.kt   ilustrasi HP & gelombang (Canvas)
 │       │   ├── Tutor.kt           mesin pencocokan & panduan sesuai konteks
 │       │   └── KnowledgeBase.kt   41 topik tanya-jawab + kategori + aksi
 │       ├── main/assets/gelo.html  avatar versi aplikasi (tanpa panel demo)
@@ -267,7 +283,7 @@ Rekomendasi rencana uji: minimal 3 pasang HP berbeda merek, 5 jarak (1–5 m), m
 
 ## Privasi dan keselamatan
 
-- **Offline penuh:** tidak ada server, akun, atau kuota internet.
+- **Pengukuran offline penuh:** tidak ada server atau akun. Internet hanya dipakai untuk memeriksa dan mengunduh pembaruan dari GitHub (tanpa data pribadi yang dikirim).
 - **Rekaman tidak disimpan:** audio hanya dianalisis di memori lalu dibuang. Satu-satunya data yang dikirim lewat Bluetooth adalah angka selang waktu ke HP pasangan.
 - **Data percobaan** (jarak, dt, suhu) tersimpan lokal di HP dan bisa dibagikan sebagai CSV atas kehendak pengguna.
 - **Keselamatan pendengaran:** chirp hanya 30 milidetik dengan amplitudo dibatasi. Tetap jangan dekatkan speaker ke telinga.
