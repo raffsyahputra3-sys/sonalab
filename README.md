@@ -1,2 +1,284 @@
-# sonalab
-Educarional
+# SonaLab: Mengukur Kecepatan Bunyi dengan Dua HP
+
+SonaLab adalah aplikasi Android untuk praktikum fisika gelombang bunyi. Dua HP saling memancarkan dan menangkap bunyi pendek, lalu aplikasi menghitung **kecepatan bunyi di udara** dari waktu tempuh dan jarak antar-HP. Tidak perlu tabung resonansi, function generator, osiloskop, laptop, atau internet.
+
+Aplikasi ini juga memandu siswa lewat alur ilmiah (siapkan, ukur, analisis, bandingkan dengan teori) dan menyediakan tutor offline bernama **Kak Gelo** yang menjawab pertanyaan dan menunjukkan langkah berikutnya.
+
+> **Status:** prototipe. Aplikasi sudah dibangun dan diuji secara simulasi, tetapi **belum diuji di HP sungguhan**. Lihat [Status validasi](#status-validasi).
+
+---
+
+## Daftar isi
+
+1. [Masalah yang diselesaikan](#masalah-yang-diselesaikan)
+2. [Hipotesis yang diuji](#hipotesis-yang-diuji)
+3. [Prinsip fisika dan metode](#prinsip-fisika-dan-metode)
+4. [Alat dan prosedur percobaan](#alat-dan-prosedur-percobaan)
+5. [Analisis data](#analisis-data)
+6. [Sumber galat dan cara aplikasi menanganinya](#sumber-galat-dan-cara-aplikasi-menanganinya)
+7. [Tutor Kak Gelo](#tutor-kak-gelo)
+8. [Memasang dan membangun aplikasi](#memasang-dan-membangun-aplikasi)
+9. [Struktur proyek](#struktur-proyek)
+10. [Status validasi](#status-validasi)
+11. [Privasi dan keselamatan](#privasi-dan-keselamatan)
+12. [Pengembangan selanjutnya](#pengembangan-selanjutnya)
+
+---
+
+## Masalah yang diselesaikan
+
+- Praktikum kecepatan bunyi biasanya butuh alat yang mahal dan terbatas jumlahnya (tabung resonansi, function generator, osiloskop).
+- Aplikasi pengukur yang ada kuat di sensor, tetapi tidak memandu siswa melakukan prosedur ilmiah: merumuskan hipotesis, mengolah data dengan regresi, menghitung ralat, dan menafsirkan selisih dengan teori.
+- Hampir setiap siswa punya HP. Dua HP sudah cukup menjadi pemancar dan penerima bunyi.
+
+---
+
+## Hipotesis yang diuji
+
+Percobaan ini dirancang untuk menguji hipotesis berikut. Aplikasi menyediakan data dan analisisnya. Apakah hipotesis diterima atau ditolak bergantung pada data yang diperoleh siswa.
+
+### H1: Waktu tempuh bunyi berbanding lurus dengan jarak
+
+> Bunyi merambat dengan kecepatan tetap, sehingga waktu tempuh bolak-balik `dt` bertambah secara linear terhadap jarak `D`:
+>
+> `dt = 2D / v + c`  (c = konstanta kecil akibat letak speaker/mic di dalam HP)
+
+- **H0:** `dt` tidak berhubungan linear dengan `D`.
+- **Bukti yang dicari:** titik-titik pada grafik `dt` terhadap `D` membentuk garis lurus. Koefisien determinasi **R² ≥ 0,99** dan tidak ada pola sistematis pada simpangan titik.
+
+### H2: Kecepatan bunyi tidak bergantung pada jarak
+
+> Kecepatan bunyi adalah sifat medium (udara), bukan sifat jarak tempuh.
+
+- **H0:** nilai v per titik berubah sistematis seiring jarak.
+- **Bukti yang dicari:** nilai *v terkoreksi* tiap titik (layar Hasil) tersebar acak di sekitar satu nilai, tanpa tren naik atau turun terhadap jarak.
+
+### H3: Kecepatan bunyi hasil ukur sesuai teori
+
+> Kecepatan bunyi di udara kering bergantung pada suhu:
+>
+> `v_teori = 331,3 · √(1 + T / 273,15)` m/s, dengan T dalam °C
+
+- **H0:** `v_ukur` berbeda nyata dari `v_teori`.
+- **Bukti yang dicari:** selisih `|v_ukur − v_teori|` berada dalam ralat pengukuran (≈ 2·Δv). Untuk percobaan sekolah, selisih **≤ 3 %** dianggap sesuai.
+- Aplikasi **tidak pernah menyesuaikan hasil agar mendekati teori**. Teori hanya dipakai sebagai pembanding, dan v dihitung murni dari data.
+
+### H4 (lanjutan, opsional): Kecepatan bunyi naik seiring suhu
+
+> Kecepatan bunyi naik sekitar 0,6 m/s untuk setiap kenaikan suhu 1 °C.
+
+- **Cara menguji:** ulangi seluruh percobaan pada suhu berbeda (misalnya pagi di ruang ber-AC dan siang di luar ruangan), lalu bandingkan v dari tiap sesi.
+- Aplikasi saat ini menyimpan satu sesi data. Perbandingan antar-sesi dilakukan manual lewat ekspor CSV.
+
+### Hipotesis rekayasa (teknis)
+
+> Dua HP dengan jam yang tidak disinkronkan tetap dapat mengukur waktu tempuh bunyi dengan galat < 1 %, karena selisih jam dan latensi speaker/mic saling meniadakan.
+
+Hipotesis ini **sudah diuji secara simulasi** (lihat [Status validasi](#status-validasi)) dan perlu dikonfirmasi di HP sungguhan.
+
+---
+
+## Prinsip fisika dan metode
+
+### Mengapa dua HP tidak perlu jam yang sama
+
+Kedua HP tidak berbagi jam, sehingga waktu tempuh tidak bisa diukur sebagai "waktu tiba dikurangi waktu kirim". SonaLab memakai teknik pengukuran dua arah (dikenal sebagai prinsip *BeepBeep*):
+
+1. HP A memancarkan chirp. Kira-kira 0,35 detik kemudian HP B memancarkan chirp juga.
+2. **Kedua HP merekam kedua chirp**, masing-masing dengan jamnya sendiri.
+3. Tiap HP mengukur **selang bertanda** antara chirp HP lain dan chirp miliknya:
+
+   ```
+   selang A = (tB + D/v) − tA = T + D/v
+   selang B = (tA + D/v) − tB = D/v − T
+   ```
+
+   dengan `T` = jeda pancaran kedua HP (tidak diketahui dan berubah tiap percobaan).
+
+4. Jumlah kedua selang:
+
+   ```
+   dt = selang A + selang B = 2D / v
+   ```
+
+`T`, selisih jam, dan latensi speaker/mic **saling meniadakan**. Bluetooth hanya dipakai untuk memulai pengukuran bersamaan dan bertukar angka selang, bukan untuk mengukur waktu.
+
+### Mendeteksi saat tiba bunyi
+
+- Bunyi yang dipancarkan berupa **chirp**: nada 30 milidetik yang menyapu dari 2 kHz ke 6 kHz.
+- Rekaman (48 000 sampel per detik) dikorelasikan dengan template chirp memakai **FFT** (*matched filter*). Puncak selubung korelasi menandai saat tiba bunyi.
+- Interpolasi parabola memberi ketelitian di bawah satu sampel (lebih halus dari 21 mikrodetik).
+- Bila pantulan dinding lebih kuat dari bunyi langsung, aplikasi memilih **puncak paling awal yang cukup kuat** (deteksi tepi depan), bukan puncak terbesar.
+
+---
+
+## Alat dan prosedur percobaan
+
+### Alat
+
+- 2 HP Android (8.0 ke atas) dengan SonaLab terpasang
+- Meteran atau penggaris panjang
+- Ruang lapang dan tenang (lapangan, lorong lebar, atau aula)
+- Termometer ruangan (disarankan)
+
+### Prosedur
+
+1. **Pairing:** pasangkan kedua HP sekali lewat Pengaturan Bluetooth.
+2. **Siapkan:** isi suhu udara. HP 1 menekan *Tunggu sambungan*, HP 2 menekan *Sambung ke HP 1*.
+3. **Atur posisi:** letakkan kedua HP berhadapan pada tinggi yang sama, bagian speaker/mic saling menghadap. Ukur jarak `D` antara speaker/mic kedua HP.
+4. **Ukur:** isi `D` di HP 1 lalu tekan **Mulai**. Kedua HP menghitung mundur 3 detik, merekam sekitar 5 detik, lalu bertukar hasil lewat Bluetooth. Satu titik data `(D, dt)` tercatat otomatis.
+5. **Ulangi** di 4–6 jarak berbeda, misalnya 1, 2, 3, 4, dan 5 m.
+6. **Hasil:** baca v, ralat, R², koreksi geometri, dan selisih terhadap teori. Hapus titik yang menyimpang lalu ulangi bila perlu.
+7. **Bagikan CSV** untuk laporan.
+
+---
+
+## Analisis data
+
+Layar Hasil melakukan **regresi linear** `dt = a + b·D` atas semua titik:
+
+| Besaran | Rumus | Keterangan |
+|---|---|---|
+| Gradien | `b` (ms/m) | kemiringan garis |
+| Kecepatan bunyi | `v = 2000 / b` (m/s) | karena `dt = 2D/v` |
+| Ralat v | `Δv = v · (Δb / b)` | Δb dari regresi |
+| Kesesuaian garis | `R²` | mendekati 1 = linear (uji H1) |
+| Koreksi geometri | `−a · v` (cm) | jarak speaker–mic di dalam kedua HP; wajar 0–40 cm |
+| v terkoreksi per titik | `2D / (dt − a)` | untuk uji H2 |
+| Selisih teori | `|v − v_teori| / v_teori × 100 %` | untuk uji H3 |
+
+**Mengapa memakai gradien, bukan satu titik:** speaker dan mic di dalam HP berjarak sekitar 10–15 cm. Offset tetap itu masuk ke intersep `a`, bukan ke gradien. Dalam simulasi, v dari satu titik di jarak 1 m meleset sekitar 14 %, sedangkan v dari gradien hanya meleset 0,06 %.
+
+---
+
+## Sumber galat dan cara aplikasi menanganinya
+
+Hasil di bawah ini diperoleh dari **uji simulasi** (`RangingTest.kt`) dengan kecepatan bunyi sebenarnya 346,2 m/s.
+
+| Sumber galat | Dampak tanpa penanganan | Penanganan di aplikasi | Hasil simulasi |
+|---|---|---|---|
+| Selisih kecepatan jam kristal kedua HP (±40 ppm) | galat ≈ jeda × selisih ppm; 2,02 % pada jeda 3 detik | jeda antar-chirp dipersingkat jadi 0,35 detik | 0,25 % |
+| Jarak speaker–mic di dalam HP (≈ 12 cm per HP) | v satu titik bias +14 % di jarak 1 m | v dari gradien regresi; intersep jadi "koreksi geometri" | v = 346,0 m/s |
+| Pantulan lebih kuat dari bunyi langsung | waktu tiba terlambat | deteksi tepi depan | v = 346,2 m/s |
+| Jam dan latensi tiap HP berbeda | tidak bisa mengukur langsung | pengukuran dua arah (BeepBeep) | ditiadakan |
+
+Galat yang **tidak** bisa ditangani aplikasi dan bergantung pada cara mengukur:
+
+- ketelitian pengukuran jarak `D` (sumber galat terbesar di lapangan)
+- derau ruangan (kipas, AC, percakapan)
+- HP bergerak selama merekam
+- suhu yang diisi tidak sesuai (hanya memengaruhi pembanding teori)
+- kelembapan udara (menaikkan v sampai ≈ 0,3 %, tidak dimodelkan)
+
+---
+
+## Tutor Kak Gelo
+
+Kak Gelo adalah asisten belajar yang **berjalan sepenuhnya offline**, tanpa API, tanpa internet, dan tanpa model AI generatif.
+
+- **Avatar animasi:** dari `gelo-avatar.html` (SVG dan JavaScript murni), ditampilkan lewat WebView. Ekspresi dan pose mengikuti jawaban: melambai saat menyapa, berpikir saat tidak paham, menunjuk saat ada tombol solusi, kaget pada topik masalah, dan bersorak bila hasil bagus.
+- **Suara:** memakai Text-to-Speech bawaan Android. Bila suara bahasa Indonesia belum terpasang, Kak Gelo tetap beranimasi tanpa suara. Kak Gelo **otomatis diam selama pengukuran** agar tidak mengganggu mikrofon.
+- **Mencari jawaban:** pencocokan kemiripan teks (TF-IDF kata dan trigram huruf) atas 41 topik, mengenali bahasa gaul dan salah ketik. Pertanyaan di luar topik ditolak dengan sopan.
+- **Mudah dijelajahi:** menu topik per kategori, saran saat mengetik, tombol cepat, dan topik terkait.
+- **Berujung solusi:** jawaban membawa tombol aksi (buka layar Siapkan/Ukur/Hasil, Pengaturan Bluetooth, izin aplikasi, panel volume, Bagikan CSV, Jadi HP 1/HP 2).
+- **Paham konteks:** "Pandu aku" membaca kondisi aplikasi (Bluetooth, peran, jumlah data). "Periksa hasil saya" menilai R², sebaran jarak, koreksi geometri, dan selisih teori.
+- **Pop-up bantuan cepat** di layar Siapkan, Ukur, dan Hasil.
+
+Hasil uji pencocokan: set uji terpisah (pertanyaan yang tidak dipakai untuk menyetel) mendapat **80 %** pada percobaan pertama. Setelah basis pengetahuan diperkaya, angkanya 29/30, tetapi set itu sudah ikut dipakai menyetel sehingga bukan lagi ukuran independen.
+
+**Menambah topik:** lihat petunjuk di bagian atas [`KnowledgeBase.kt`](sonalab-android/app/src/main/java/id/sonalab/KnowledgeBase.kt). Cukup 2–4 variasi pertanyaan, satu jawaban, dan satu baris metadata (kategori, judul, tombol aksi, topik terkait).
+
+---
+
+## Memasang dan membangun aplikasi
+
+### Memasang di HP
+
+1. Salin `SonaLab.apk` ke kedua HP (kabel USB, Bluetooth, WhatsApp, atau Drive).
+2. Buka file tersebut dan izinkan "pasang dari sumber tidak dikenal".
+3. Berikan izin **Mikrofon** dan **Perangkat di sekitar (Bluetooth)** saat diminta.
+
+APK berukuran sekitar 0,9 MB.
+
+### Membangun dari kode sumber
+
+Dibutuhkan JDK 17, Gradle 8.7, dan Android SDK (platform 34, build-tools 34.0.0).
+
+```bash
+cd sonalab-android
+# local.properties berisi: sdk.dir=<lokasi Android SDK>
+gradle assembleDebug          # APK: app/build/outputs/apk/debug/app-debug.apk
+gradle testDebugUnitTest      # uji simulasi pengukuran + uji tutor
+```
+
+---
+
+## Struktur proyek
+
+```
+SONA LAB/
+├── README.md                  dokumen ini
+├── SonaLab.apk                APK siap pasang (build terbaru)
+├── gelo-avatar.html           avatar Kak Gelo (sumber asli + panel demo)
+├── PRD.md, DESIGN.md,         dokumen perencanaan awal (versi web, satu HP + tabung)
+│   ROADMAP-MVP.md, KETERBARUAN-AI.md
+├── sonalab-android/           APLIKASI UTAMA (Android, Kotlin)
+│   └── app/src/
+│       ├── main/java/id/sonalab/
+│       │   ├── MainActivity.kt    layar Siapkan, Ukur, Hasil, Tutor + Bluetooth + audio
+│       │   ├── Ranging.kt         chirp, FFT, korelasi, deteksi waktu tiba, regresi
+│       │   ├── Bt.kt              tautan Bluetooth Classic (RFCOMM)
+│       │   ├── GrafikView.kt      grafik dt terhadap D + garis regresi
+│       │   ├── Tutor.kt           mesin pencocokan & panduan sesuai konteks
+│       │   └── KnowledgeBase.kt   41 topik tanya-jawab + kategori + aksi
+│       ├── main/assets/gelo.html  avatar versi aplikasi (tanpa panel demo)
+│       └── test/java/id/sonalab/
+│           ├── RangingTest.kt     simulasi galat (drift jam, offset, pantulan)
+│           └── TutorTest.kt       akurasi pencocokan, penolakan di luar topik
+└── sonalab/                   versi web (PWA) terdahulu: satu HP + tabung resonansi
+```
+
+### Riwayat arah proyek
+
+Rencana awal (PRD) adalah aplikasi web satu HP untuk percobaan **resonansi tabung**. Proyek kemudian beralih ke **aplikasi Android dua HP**, agar percobaan bisa dilakukan tanpa alat apa pun selain HP dan agar kedua HP bisa terhubung lewat Bluetooth. Versi web tetap ada di folder `sonalab/` sebagai referensi.
+
+---
+
+## Status validasi
+
+| Aspek | Status |
+|---|---|
+| Kompilasi APK | ✅ berhasil |
+| Algoritme pengukuran (simulasi: jam berbeda, drift, offset, pantulan, derau) | ✅ galat < 1 % |
+| Tutor: pencocokan, penolakan di luar topik, panduan sesuai kondisi | ✅ lulus uji otomatis |
+| **Uji di HP sungguhan** | ⏳ **belum dilakukan** |
+| Akurasi nyata terhadap teori | ⏳ belum ada data |
+
+Yang perlu diuji di lapangan:
+
+- deteksi chirp pada berbagai merek HP (pemrosesan audio bawaan Android berbeda-beda)
+- jarak maksimum yang masih terdeteksi
+- kestabilan Bluetooth selama pengukuran
+- tampilan avatar dan suara TTS di berbagai HP
+
+Rekomendasi rencana uji: minimal 3 pasang HP berbeda merek, 5 jarak (1–5 m), masing-masing diulang 3 kali, di dua lokasi (ruang tertutup dan terbuka), dengan suhu dicatat.
+
+---
+
+## Privasi dan keselamatan
+
+- **Offline penuh:** tidak ada server, akun, atau kuota internet.
+- **Rekaman tidak disimpan:** audio hanya dianalisis di memori lalu dibuang. Satu-satunya data yang dikirim lewat Bluetooth adalah angka selang waktu ke HP pasangan.
+- **Data percobaan** (jarak, dt, suhu) tersimpan lokal di HP dan bisa dibagikan sebagai CSV atas kehendak pengguna.
+- **Keselamatan pendengaran:** chirp hanya 30 milidetik dengan amplitudo dibatasi. Tetap jangan dekatkan speaker ke telinga.
+
+---
+
+## Pengembangan selanjutnya
+
+- Uji lapangan dan kalibrasi berdasarkan data nyata
+- Pengulangan otomatis tiap jarak (3×) dengan median, agar titik menyimpang berkurang
+- Riwayat beberapa sesi untuk menguji H4 (pengaruh suhu) langsung di aplikasi
+- Alur POE lengkap (Prediksi, Jelaskan) seperti versi web
+- Ikon aplikasi dan APK rilis bertanda tangan
+- Mode kelas untuk guru (sesuai PRD Fase 2)

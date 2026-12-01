@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kak Gelo - Avatar Asisten Gelombang Suara</title>
+<style>
+  :root{--bg:#eef5fa;--fg:#12324a;--card:#ffffff;--line:#d3e2ee;--accent:#0f8fa3}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f1b26;--fg:#e6f1fa;--card:#172635;--line:#27405a;--accent:#3cc4d8}}
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg);
+       display:flex;flex-direction:column;align-items:center;gap:12px}
+  #wrap{width:min(100%,360px);border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#bfe7f2,#e9f7fb)}
+  #stage{width:100%;height:auto;display:block}
+  .panel{width:min(100%,520px);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+  button.primary{background:var(--accent);color:#fff}
+  button:active{transform:scale(.97)}
+  textarea{width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;resize:vertical}
+  label{font-size:.85rem;opacity:.8}
+  input[type=range]{flex:1;min-width:120px}
+  small{opacity:.7}
+</style>
+</head>
+<body>
+
+<div id="wrap">
+<svg id="stage" viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kak Gelo, avatar guru gelombang suara">
+  <defs>
+    <radialGradient id="gSkin" cx=".4" cy=".3" r=".85">
+      <stop offset="0" stop-color="#f3c7a2"/><stop offset=".6" stop-color="#e0a97d"/><stop offset="1" stop-color="#c58659"/>
+    </radialGradient>
+    <linearGradient id="gSkinV" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c58659"/><stop offset=".5" stop-color="#e3ae82"/><stop offset="1" stop-color="#c58659"/>
+    </linearGradient>
+    <linearGradient id="gCoat" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cddbe8"/><stop offset=".35" stop-color="#ffffff"/><stop offset="1" stop-color="#cddbe8"/>
+    </linearGradient>
+    <linearGradient id="gCoatV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d3e0ec"/>
+    </linearGradient>
+    <linearGradient id="gShirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1fb5c9"/><stop offset="1" stop-color="#0e8798"/>
+    </linearGradient>
+    <linearGradient id="gHair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a3226"/><stop offset="1" stop-color="#1d130e"/>
+    </linearGradient>
+    <radialGradient id="gCup" cx=".35" cy=".3" r=".9">
+      <stop offset="0" stop-color="#ffc062"/><stop offset="1" stop-color="#e07b00"/>
+    </radialGradient>
+    <clipPath id="mClip"><path id="mClipPath" d=""/></clipPath>
+  </defs>
+
+  <!-- latar lingkaran lembut -->
+  <circle cx="200" cy="230" r="170" fill="#ffffff" opacity=".35"/>
+
+  <g id="rig">
+    <!-- leher -->
+    <rect x="178" y="236" width="44" height="80" rx="18" fill="url(#gSkinV)"/>
+
+    <!-- badan (jas lab) -->
+    <g id="torsoG">
+      <path d="M62 520 L62 410 Q62 330 140 312 L260 312 Q338 330 338 410 L338 520 Z" fill="url(#gCoat)"/>
+      <!-- kaos -->
+      <path d="M166 312 L200 410 L234 312 Z" fill="url(#gShirt)"/>
+      <!-- kerah jas -->
+      <path d="M140 312 L172 312 L205 418 L170 440 Z" fill="url(#gCoatV)" stroke="#c3d2e0" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M260 312 L228 312 L195 418 L230 440 Z" fill="url(#gCoatV)" stroke="#c3d2e0" stroke-width="2" stroke-linejoin="round"/>
+      <!-- saku -->
+      <path d="M96 430 L140 430 L140 478 L96 478 Z" fill="none" stroke="#c3d2e0" stroke-width="2" opacity=".8"/>
+      <!-- pena -->
+      <rect x="112" y="420" width="5" height="22" rx="2" fill="#e53935"/>
+      <!-- headphone di leher -->
+      <path d="M168 308 Q150 312 156 336" fill="none" stroke="#ff9800" stroke-width="7" stroke-linecap="round"/>
+      <path d="M232 308 Q250 312 244 336" fill="none" stroke="#ff9800" stroke-width="7" stroke-linecap="round"/>
+      <g id="cupL"><ellipse cx="152" cy="352" rx="17" ry="22" fill="url(#gCup)"/><ellipse cx="152" cy="352" rx="9" ry="13" fill="#b85f00" opacity=".55"/></g>
+      <g id="cupR"><ellipse cx="248" cy="352" rx="17" ry="22" fill="url(#gCup)"/><ellipse cx="248" cy="352" rx="9" ry="13" fill="#b85f00" opacity=".55"/></g>
+    </g>
+
+    <!-- lengan kiri (di sisi kiri layar) -->
+    <g id="armL1" transform="translate(94,334)">
+      <rect x="-20" y="-20" width="40" height="96" rx="20" fill="url(#gCoat)"/>
+      <g id="armL2" transform="translate(0,70)">
+        <rect x="-18" y="-16" width="36" height="86" rx="18" fill="url(#gCoat)"/>
+        <rect x="-18" y="52" width="36" height="9" rx="4" fill="#c3d2e0"/>
+        <ellipse cx="0" cy="84" rx="17" ry="19" fill="url(#gSkin)"/>
+        <ellipse cx="13" cy="80" rx="6" ry="11" fill="#e0a97d" transform="rotate(-18,13,80)"/>
+      </g>
+    </g>
+    <!-- lengan kanan -->
+    <g id="armR1" transform="translate(306,334)">
+      <rect x="-20" y="-20" width="40" height="96" rx="20" fill="url(#gCoat)"/>
+      <g id="armR2" transform="translate(0,70)">
+        <rect x="-18" y="-16" width="36" height="86" rx="18" fill="url(#gCoat)"/>
+        <rect x="-18" y="52" width="36" height="9" rx="4" fill="#c3d2e0"/>
+        <ellipse cx="0" cy="84" rx="17" ry="19" fill="url(#gSkin)"/>
+        <ellipse cx="-13" cy="80" rx="6" ry="11" fill="#e0a97d" transform="rotate(18,-13,80)"/>
+      </g>
+    </g>
+
+    <!-- kepala -->
+    <g id="headG">
+      <!-- gelombang suara di samping kepala -->
+      <path id="arcR0" fill="none" stroke="#0f8fa3" stroke-width="5" stroke-linecap="round"/>
+      <path id="arcR1" fill="none" stroke="#0f8fa3" stroke-width="5" stroke-linecap="round"/>
+      <path id="arcR2" fill="none" stroke="#0f8fa3" stroke-width="5" stroke-linecap="round"/>
+      <path id="arcL0" fill="none" stroke="#0f8fa3" stroke-width="5" stroke-linecap="round"/>
+      <path id="arcL1" fill="none" stroke="#0f8fa3" stroke-width="5" stroke-linecap="round"/>
+      <path id="arcL2" fill="none" stroke="#0f8fa3" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- bayangan dagu di leher -->
+      <ellipse cx="200" cy="258" rx="42" ry="12" fill="#7a4a2a" opacity=".28"/>
+
+      <!-- telinga -->
+      <ellipse cx="129" cy="182" rx="13" ry="19" fill="url(#gSkin)"/>
+      <ellipse cx="271" cy="182" rx="13" ry="19" fill="url(#gSkin)"/>
+      <ellipse cx="130" cy="184" rx="6" ry="10" fill="#c58659" opacity=".6"/>
+      <ellipse cx="270" cy="184" rx="6" ry="10" fill="#c58659" opacity=".6"/>
+
+      <!-- wajah -->
+      <path d="M130 160 Q130 92 200 92 Q270 92 270 160 Q270 204 250 230 Q228 254 200 254 Q172 254 150 230 Q130 204 130 160 Z" fill="url(#gSkin)"/>
+
+      <!-- pipi -->
+      <ellipse cx="150" cy="212" rx="15" ry="9" fill="#e57373" opacity=".35"/>
+      <ellipse cx="250" cy="212" rx="15" ry="9" fill="#e57373" opacity=".35"/>
+
+      <!-- rambut -->
+      <path d="M122 172 C108 92 150 62 200 62 C256 62 294 96 278 172 C270 140 258 120 240 108 C220 128 182 130 150 112 C136 126 128 148 122 172 Z" fill="url(#gHair)"/>
+      <path d="M150 84 Q196 60 244 86" fill="none" stroke="#7a5640" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+      <path d="M196 62 Q206 44 222 52 Q212 56 214 66 Z" fill="url(#gHair)"/>
+
+      <!-- alis -->
+      <line id="browL" x1="144" y1="148" x2="190" y2="146" stroke="#2a1c15" stroke-width="6" stroke-linecap="round"/>
+      <line id="browR" x1="210" y1="146" x2="256" y2="148" stroke="#2a1c15" stroke-width="6" stroke-linecap="round"/>
+
+      <!-- mata -->
+      <g id="eyeL">
+        <ellipse cx="167" cy="173" rx="16" ry="13" fill="#fff"/>
+        <g id="pupL"><circle cx="167" cy="174" r="9" fill="#5a331c"/><circle cx="167" cy="174" r="4.5" fill="#120b07"/><circle cx="171" cy="170" r="2.6" fill="#fff"/></g>
+        <path d="M150 170 Q167 156 184 170" fill="none" stroke="#2a1c15" stroke-width="3.5" stroke-linecap="round"/>
+      </g>
+      <g id="eyeR">
+        <ellipse cx="233" cy="173" rx="16" ry="13" fill="#fff"/>
+        <g id="pupR"><circle cx="233" cy="174" r="9" fill="#5a331c"/><circle cx="233" cy="174" r="4.5" fill="#120b07"/><circle cx="237" cy="170" r="2.6" fill="#fff"/></g>
+        <path d="M216 170 Q233 156 250 170" fill="none" stroke="#2a1c15" stroke-width="3.5" stroke-linecap="round"/>
+      </g>
+
+      <!-- hidung -->
+      <path d="M196 192 Q192 204 197 207 Q200 209 203 207 Q208 204 204 192" fill="none" stroke="#b07a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="197" cy="196" rx="3" ry="5" fill="#f6d2b3" opacity=".7"/>
+
+      <!-- mulut -->
+      <path id="mouth" d="" fill="#6b1a2e" stroke="#b5495a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <g clip-path="url(#mClip)">
+        <rect id="teeth" x="178" y="222" width="44" height="8" rx="2" fill="#fff"/>
+        <ellipse id="tongue" cx="200" cy="240" rx="10" ry="5" fill="#ef6f8a"/>
+      </g>
+    </g>
+  </g>
+</svg>
+</div>
+
+<div class="panel">
+  <div class="row">
+    <button id="bWave">Sapa 👋</button>
+    <button id="bPoint">Tunjuk 👆</button>
+    <button id="bCheer">Hore! 🎉</button>
+    <button id="eHappy">😊 Senang</button>
+    <button id="eSurp">😮 Kaget</button>
+    <button id="eThink">🤔 Mikir</button>
+  </div>
+  <textarea id="txt" rows="3">Halo! Aku Kak Gelo. Hari ini kita belajar gelombang suara. Suara itu getaran yang merambat lewat udara, lho.</textarea>
+  <div class="row">
+    <button class="primary" id="bSpeak">Bicara 🔊</button>
+    <button id="bStop">Stop</button>
+    <small>Pakai suara bawaan browser (id-ID)</small>
+  </div>
+  <div class="row">
+    <label for="sl">Mulut manual</label>
+    <input id="sl" type="range" min="0" max="1" step="0.01" value="0">
+  </div>
+  <div class="row">
+    <label for="aud">Lip-sync dari file audio</label>
+    <input id="aud" type="file" accept="audio/*">
+  </div>
+</div>
+
+<script>
+/*
+  KAK GELO – avatar guru (SVG + JS murni, tanpa library)
+  API untuk dipakai di aplikasimu:
+    Avatar.speak(teks)                 // bicara (TTS browser) + mulut & badan bergerak
+    Avatar.stop()
+    Avatar.setPose('idle'|'wave'|'point'|'cheer'|'explain', detikOpsional)
+    Avatar.setExpression('happy'|'surprised'|'thinking')
+    Avatar.setMouth(0..1 | null)       // kontrol mulut manual, null = otomatis
+    Avatar.lipSyncAudio(audioElement)  // mulut mengikuti amplitudo audio
+*/
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const lerp = (a,b,k) => a + (b-a)*k;
+
+const VIS = {A:{o:1,w:22},E:{o:.5,w:30},I:{o:.28,w:33},O:{o:.8,w:12},U:{o:.35,w:9},M:{o:0,w:20}};
+const SYL = ['A','A','E','I','O','U','A','E','M'];
+
+const POSES = {
+  idle:   t=>({l1:6,l2:4,r1:-6,r2:-4}),
+  talk:   t=>({l1:16+Math.sin(t*3)*6,  l2:-34+Math.sin(t*3+1)*14, r1:-16-Math.sin(t*3+2)*6, r2:34+Math.sin(t*3+3)*14}),
+  explain:t=>({l1:36+Math.sin(t*3)*10, l2:-80+Math.sin(t*3+1)*15, r1:-36-Math.sin(t*3+2)*10,r2:80+Math.sin(t*3+3)*15}),
+  wave:   t=>({l1:6,l2:4,r1:-155,r2:-18+Math.sin(t*11)*26}),
+  point:  t=>({l1:6,l2:4,r1:-125,r2:-3}),
+  cheer:  t=>({l1:165+Math.sin(t*8)*7,l2:8,r1:-165-Math.sin(t*8)*7,r2:-8})
+};
+
+const EXPR = {
+  happy:    {smile:9, eye:1,    bl:[-2,-3], br:[-2,3],  base:{o:0,w:24}},
+  surprised:{smile:0, eye:1.15, bl:[-12,0], br:[-12,0], base:{o:.7,w:12}},
+  thinking: {smile:-2,eye:.92,  bl:[2,9],   br:[-8,-6], base:{o:0,w:14}, look:[.6,-.7]}
+};
+
+const state = {pose:'idle',expr:'happy',speaking:false,audioPlaying:false,manual:null,
+  sylT:0,gap:0,vis:VIS.M,sylScale:1,blinkT:2,blinkPh:0,px:0,py:0,analyser:null,buf:null,poseTO:0};
+const cur = {l1:6,l2:4,r1:-6,r2:-4,smile:9,eye:1,bl_dy:-2,bl_a:-3,br_dy:-2,br_a:3,bo:0,bw:24,lx:0,ly:0,mo:0,mw:24,ring:0};
+
+// bentuk busur gelombang di samping kepala
+(function(){
+  const a=38*Math.PI/180, radii=[30,46,62];
+  radii.forEach((r,i)=>{
+    const dy=r*Math.sin(a), dx=r*Math.cos(a);
+    $('arcR'+i).setAttribute('d',`M${276+dx} ${196-dy} A${r} ${r} 0 0 1 ${276+dx} ${196+dy}`);
+    $('arcL'+i).setAttribute('d',`M${124-dx} ${196-dy} A${r} ${r} 0 0 0 ${124-dx} ${196+dy}`);
+  });
+})();
+
+function mouthD(o,w,smile){
+  const cx=200,cy=226,h=o*30,x1=cx-w,x2=cx+w;
+  const ty=cy+smile*1.4-o*4, by=cy+smile*1.4+h*1.33;
+  return `M${x1} ${cy} C${x1+w*.2} ${ty},${x2-w*.2} ${ty},${x2} ${cy} C${x2-w*.1} ${by},${x1+w*.1} ${by},${x1} ${cy}Z`;
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05,(now-last)/1000); last = now; const t = now/1000;
+  const E = EXPR[state.expr], k = Math.min(1,dt*7);
+  const talking = state.speaking || state.audioPlaying;
+
+  let pn = state.pose; if(pn==='idle' && talking) pn='talk';
+  const P = POSES[pn](t);
+  for(const key of ['l1','l2','r1','r2']) cur[key]=lerp(cur[key],P[key],k);
+
+  cur.smile=lerp(cur.smile,E.smile,k); cur.eye=lerp(cur.eye,E.eye,k);
+  cur.bl_dy=lerp(cur.bl_dy,E.bl[0],k); cur.bl_a=lerp(cur.bl_a,E.bl[1],k);
+  cur.br_dy=lerp(cur.br_dy,E.br[0],k); cur.br_a=lerp(cur.br_a,E.br[1],k);
+  cur.bo=lerp(cur.bo,E.base.o,k);      cur.bw=lerp(cur.bw,E.base.w,k);
+  const lk = E.look || [state.px,state.py];
+  cur.lx=lerp(cur.lx,lk[0],k); cur.ly=lerp(cur.ly,lk[1],k);
+
+  state.blinkT-=dt;
+  if(state.blinkT<=0){state.blinkPh=.16; state.blinkT=2+Math.random()*3.5;}
+  let bl=1;
+  if(state.blinkPh>0){state.blinkPh-=dt; const p=clamp(1-state.blinkPh/.16,0,1); bl=1-Math.sin(p*Math.PI)*.92;}
+
+  let tO=cur.bo, tW=cur.bw;
+  if(state.audioPlaying && state.analyser){
+    state.analyser.getByteTimeDomainData(state.buf);
+    let s=0; for(let i=0;i<state.buf.length;i++){const v=(state.buf[i]-128)/128; s+=v*v;}
+    const amp=clamp(Math.sqrt(s/state.buf.length)*5,0,1);
+    tO=amp; tW=30-amp*16;
+  } else if(state.speaking){
+    state.sylT-=dt; state.gap-=dt;
+    if(state.gap>0){tO=0;tW=20;}
+    else{
+      if(state.sylT<=0){
+        state.vis=VIS[SYL[(Math.random()*SYL.length)|0]];
+        state.sylScale=.6+Math.random()*.4;
+        state.sylT=.09+Math.random()*.08;
+      }
+      tO=state.vis.o*state.sylScale; tW=state.vis.w;
+    }
+  } else if(state.manual!==null){
+    tO=state.manual; tW=26-state.manual*12;
+  }
+  const km=Math.min(1,dt*22);
+  cur.mo=lerp(cur.mo,tO,km); cur.mw=lerp(cur.mw,tW,km);
+
+  // ---- render ----
+  const d = mouthD(cur.mo,cur.mw,cur.smile);
+  $('mouth').setAttribute('d',d); $('mClipPath').setAttribute('d',d);
+  const h=cur.mo*30;
+  $('tongue').setAttribute('cy',226+cur.smile*1.0+h*.85);
+  $('tongue').setAttribute('rx',Math.max(1,cur.mw*.55));
+  $('tongue').setAttribute('ry',Math.max(0,h*.3));
+  $('teeth').setAttribute('x',200-cur.mw); $('teeth').setAttribute('width',cur.mw*2);
+
+  const eyeT=(cx,cy)=>`translate(${cx},${cy}) scale(${cur.eye},${cur.eye*bl}) translate(${-cx},${-cy})`;
+  $('eyeL').setAttribute('transform',eyeT(167,173));
+  $('eyeR').setAttribute('transform',eyeT(233,173));
+  const pt=`translate(${cur.lx*6},${cur.ly*4})`;
+  $('pupL').setAttribute('transform',pt); $('pupR').setAttribute('transform',pt);
+  $('browL').setAttribute('transform',`translate(0,${cur.bl_dy}) rotate(${cur.bl_a},167,147)`);
+  $('browR').setAttribute('transform',`translate(0,${cur.br_dy}) rotate(${cur.br_a},233,147)`);
+
+  $('armL1').setAttribute('transform',`translate(94,334) rotate(${cur.l1})`);
+  $('armL2').setAttribute('transform',`translate(0,70) rotate(${cur.l2})`);
+  $('armR1').setAttribute('transform',`translate(306,334) rotate(${cur.r1})`);
+  $('armR2').setAttribute('transform',`translate(0,70) rotate(${cur.r2})`);
+
+  const bob=Math.sin(t*2)*2.5;
+  $('rig').setAttribute('transform',`translate(0,${bob})`);
+  const breath=1+Math.sin(t*2)*.006;
+  $('torsoG').setAttribute('transform',`translate(200,420) scale(1,${breath}) translate(-200,-420)`);
+  const tilt=Math.sin(t*1.3)*1.4+(talking?Math.sin(t*3.1)*2.2:0)+cur.lx*3;
+  $('headG').setAttribute('transform',`translate(0,${Math.sin(t*2+.6)*1.5}) rotate(${tilt},200,250)`);
+
+  const cs=1+cur.mo*.1+(talking?Math.sin(t*18)*.025:0);
+  $('cupL').setAttribute('transform',`translate(152,352) scale(${cs}) translate(-152,-352)`);
+  $('cupR').setAttribute('transform',`translate(248,352) scale(${cs}) translate(-248,-352)`);
+
+  cur.ring=lerp(cur.ring,talking?1:0,Math.min(1,dt*5));
+  for(let i=0;i<3;i++){
+    const ph=(((t*1.6-i*.22)%1)+1)%1, op=Math.sin(ph*Math.PI)*cur.ring*.95;
+    $('arcR'+i).setAttribute('opacity',op); $('arcL'+i).setAttribute('opacity',op);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+document.addEventListener('pointermove',e=>{
+  const r=$('stage').getBoundingClientRect();
+  state.px=clamp((e.clientX-(r.left+r.width/2))/(r.width/2),-1,1);
+  state.py=clamp((e.clientY-(r.top+r.height*.35))/(r.height/2),-1,1);
+});
+
+// ---------- API ----------
+let silentTO=0;
+function startTalk(){state.speaking=true;state.sylT=0;state.gap=0;}
+function stopTalk(){state.speaking=false;clearTimeout(silentTO);}
+function silentTalk(text){startTalk();clearTimeout(silentTO);silentTO=setTimeout(stopTalk,Math.max(1200,text.length*65));}
+
+const Avatar = {
+  speak(text){
+    if(!text||!text.trim()) return;
+    if(!('speechSynthesis' in window)){silentTalk(text);return;}
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='id-ID'; u.rate=1;
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('id'));
+    if(v) u.voice=v;
+    const t0=performance.now();
+    u.onboundary=()=>{state.gap=.06;};
+    u.onend=u.onerror=()=>{
+      if(performance.now()-t0<300) silentTalk(text); else stopTalk();
+    };
+    startTalk();
+    speechSynthesis.speak(u);
+  },
+  stop(){ if('speechSynthesis' in window) speechSynthesis.cancel(); stopTalk(); },
+  setPose(name,sec){
+    if(!POSES[name]) return;
+    state.pose=name; clearTimeout(state.poseTO);
+    if(sec) state.poseTO=setTimeout(()=>{state.pose='idle';},sec*1000);
+  },
+  setExpression(name){ if(EXPR[name]) state.expr=name; },
+  setMouth(v){ state.manual = (v===null)?null:clamp(v,0,1); },
+  lipSyncAudio(audio){
+    const ctx=Avatar._ctx||(Avatar._ctx=new (window.AudioContext||window.webkitAudioContext)());
+    if(!audio._an){
+      const src=ctx.createMediaElementSource(audio);
+      const an=ctx.createAnalyser(); an.fftSize=512;
+      src.connect(an); an.connect(ctx.destination);
+      audio._an=an;
+    }
+    state.analyser=audio._an; state.buf=new Uint8Array(audio._an.fftSize);
+    audio.onplay=()=>{ctx.resume();state.audioPlaying=true;};
+    audio.onpause=audio.onended=()=>{state.audioPlaying=false;};
+  }
+};
+window.Avatar = Avatar;
+
+// ---------- UI demo ----------
+$('bWave').onclick =()=>{Avatar.setExpression('happy');Avatar.setPose('wave',2.8);};
+$('bPoint').onclick=()=>Avatar.setPose('point',3);
+$('bCheer').onclick=()=>{Avatar.setExpression('happy');Avatar.setPose('cheer',2.5);};
+$('eHappy').onclick=()=>Avatar.setExpression('happy');
+$('eSurp').onclick =()=>Avatar.setExpression('surprised');
+$('eThink').onclick=()=>Avatar.setExpression('thinking');
+$('bSpeak').onclick=()=>Avatar.speak($('txt').value);
+$('bStop').onclick =()=>Avatar.stop();
+let slTO=0;
+$('sl').addEventListener('input',e=>{clearTimeout(slTO);Avatar.setMouth(+e.target.value);});
+$('sl').addEventListener('change',()=>{slTO=setTimeout(()=>{Avatar.setMouth(null);$('sl').value=0;},700);});
+$('aud').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const a=new Audio(URL.createObjectURL(f));
+  Avatar.lipSyncAudio(a); a.play();
+});
+if('speechSynthesis' in window) speechSynthesis.getVoices();
+</script>
+</body>
+</html>

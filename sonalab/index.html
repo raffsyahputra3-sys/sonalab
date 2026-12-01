@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#5b7db8">
+  <meta name="description" content="SonaLab - eksperimen resonansi tabung untuk mengukur kecepatan bunyi.">
+  <title>SonaLab</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-isi">
+      <div class="judul-blok">
+        <div class="merek">
+          <span class="logo" aria-hidden="true"></span>
+          <span class="nama">SonaLab</span>
+          <span class="info-no" id="info-no">Langkah 1 dari 6</span>
+        </div>
+        <h1 class="info-nama" id="info-nama">Siapkan</h1>
+      </div>
+      <button class="ikon-btn" id="btn-konsep" data-layar="konsep" aria-label="Konsep">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v18H5.5A1.5 1.5 0 0 1 4 19.5z"/><path d="M8 3v18"/></svg>
+      </button>
+    </div>
+    <div class="progres" role="progressbar" aria-label="Kemajuan langkah">
+      <div class="progres-isi" id="progres-isi"></div>
+    </div>
+  </header>
+
+  <nav id="nav" aria-label="Langkah percobaan"></nav>
+
+  <div class="halaman">
+    <main id="app"></main>
+    <div class="pindah" id="pindah"></div>
+  </div>
+
+  <footer id="pesan"></footer>
+
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

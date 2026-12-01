@@ -1,5 +1,25 @@
-# Object file
-*.o
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
 
-# Ada Library Information
-*.ali
+# Kunci rilis & rahasia (JANGAN pernah di-commit)
+*.jks
+*.keystore
+keystore.properties
+kunci/
+
+# APK dibagikan lewat GitHub Releases, bukan di repo
+*.apk
+*.aab
+
+# Web / Node
+node_modules/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

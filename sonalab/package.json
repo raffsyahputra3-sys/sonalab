@@ -1,0 +1,12 @@
+{
+  "name": "sonalab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SonaLab - eksperimen resonansi tabung (PWA) untuk mengukur kecepatan bunyi.",
+  "scripts": {
+    "test": "node --test",
+    "cek": "node scripts/cek-impor.mjs && node scripts/cek-ui.mjs",
+    "serve": "node scripts/serve.js"
+  }
+}
