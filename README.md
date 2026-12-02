@@ -6,10 +6,32 @@ Aplikasi ini juga memandu siswa lewat alur ilmiah (siapkan, ukur, analisis, band
 
 > **Status:** prototipe. Aplikasi sudah dibangun dan diuji secara simulasi, tetapi **belum diuji di HP sungguhan**. Lihat [Status validasi](#status-validasi).
 
+**[⬇ Unduh APK terbaru](https://github.com/raffsyahputra3-sys/sonalab/releases/latest)** · Android 8.0 ke atas · sekitar 0,7 MB
+
+---
+
+## Tampilan
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/1-sambutan.png" width="180" alt="Layar sambutan"><br><sub><b>Sambutan</b><br>pengenalan 3 langkah</sub></td>
+    <td align="center"><img src="docs/screenshots/2-siapkan.png" width="180" alt="Layar Siapkan"><br><sub><b>Siapkan</b><br>suhu, peran HP 1 / HP 2, Bluetooth</sub></td>
+    <td align="center"><img src="docs/screenshots/3-ukur.png" width="180" alt="Layar Ukur"><br><sub><b>Ukur</b><br>jarak, mulai, progres rekaman</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/4-hasil.png" width="180" alt="Layar Hasil"><br><sub><b>Hasil</b><br>v dari gradien, R², grafik regresi</sub></td>
+    <td align="center"><img src="docs/screenshots/5-kak-gelo.png" width="180" alt="Layar Kak Gelo"><br><sub><b>Kak Gelo</b><br>tutor offline dengan avatar</sub></td>
+    <td></td>
+  </tr>
+</table>
+
+> Gambar di atas adalah **pratinjau tampilan** yang dirender dari desain aplikasi (warna, ukuran, dan teks sama dengan kode), bukan tangkapan layar dari HP. Angka di layar Ukur dan Hasil adalah **contoh**, bukan hasil pengukuran. Di HP, ukuran huruf mengikuti setelan perangkat sehingga tata letak bisa sedikit berbeda.
+
 ---
 
 ## Daftar isi
 
+1. [Tampilan](#tampilan)
 1. [Masalah yang diselesaikan](#masalah-yang-diselesaikan)
 2. [Hipotesis yang diuji](#hipotesis-yang-diuji)
 3. [Prinsip fisika dan metode](#prinsip-fisika-dan-metode)
@@ -234,6 +256,7 @@ gradle testDebugUnitTest      # uji simulasi pengukuran + uji tutor
 SONA LAB/
 ├── README.md                  dokumen ini
 ├── gelo-avatar.html           avatar Kak Gelo (sumber asli + panel demo)
+├── docs/screenshots/          gambar pratinjau tampilan untuk README
 ├── PRD.md, DESIGN.md,         dokumen perencanaan awal (versi web, satu HP + tabung)
 │   ROADMAP-MVP.md, KETERBARUAN-AI.md
 ├── sonalab-android/           APLIKASI UTAMA (Android, Kotlin)
