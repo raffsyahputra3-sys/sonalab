@@ -92,6 +92,14 @@ Percobaan ini dirancang untuk menguji hipotesis berikut. Aplikasi menyediakan da
 - **Cara menguji:** ulangi seluruh percobaan pada suhu berbeda (misalnya pagi di ruang ber-AC dan siang di luar ruangan), lalu bandingkan v dari tiap sesi.
 - Aplikasi saat ini menyimpan satu sesi data. Perbandingan antar-sesi dilakukan manual lewat ekspor CSV.
 
+### H5 (lanjutan, opsional): Kecepatan bunyi tidak bergantung pada frekuensi, kenyaringan, dan durasi bunyi
+
+> Di udara, bunyi 1–3 kHz, 2–6 kHz, 4–8 kHz, dan 8–12 kHz merambat dengan kecepatan yang sama. Bunyi yang lebih keras atau lebih panjang juga tidak merambat lebih cepat.
+
+- **Cara menguji:** di kartu *Variasi bunyi* (layar Ukur, HP 1), ubah **satu** hal saja, lalu ukur satu seri di beberapa jarak. Ulangi untuk pilihan lain.
+- **Analisis:** layar Hasil menghitung v dengan regresi terpisah untuk tiap kelompok (*Perbandingan variasi*). Hipotesis diterima bila nilai v antar-kelompok sama dalam batas ralatnya.
+- **Catatan:** speaker HP lemah di frekuensi rendah, dan sebagian HP menyaring frekuensi tinggi. Kalau satu pilihan sering "tidak terdeteksi", itu keterbatasan perangkat, bukan sifat bunyi.
+
 ### Hipotesis rekayasa (teknis)
 
 > Dua HP dengan jam yang tidak disinkronkan tetap dapat mengukur waktu tempuh bunyi dengan galat < 1 %, karena selisih jam dan latensi speaker/mic saling meniadakan.
@@ -125,9 +133,19 @@ Kedua HP tidak berbagi jam, sehingga waktu tempuh tidak bisa diukur sebagai "wak
 
 `T`, selisih jam, dan latensi speaker/mic **saling meniadakan**. Bluetooth hanya dipakai untuk memulai pengukuran bersamaan dan bertukar angka selang, bukan untuk mengukur waktu.
 
+### Lebih dari satu HP pemancar
+
+HP 1 menjadi **pusat** dan bisa disambungi sampai **tiga HP pemancar** (HP 2, HP 3, HP 4) sekaligus. Semua HP berbunyi bergiliran di slot waktunya sendiri: 1,5 s + 0,35 s × nomor slot sejak rekaman dimulai.
+
+- Di rekaman tiap HP, bunyi miliknya sendiri adalah yang paling kuat. Bunyi HP lain dicari di jendela waktu slotnya (±0,15 s), sehingga tiap bunyi dikenali asalnya.
+- Untuk tiap pasangan HP 1 dan HP k berlaku rumus dua arah yang sama: `dt = selang HP 1(k) + selang HP k(1) = 2 D_k / v`.
+- Bila tiap HP pemancar diletakkan di jarak berbeda, **satu kali Mulai menghasilkan sampai tiga titik data**.
+- Syaratnya, selisih waktu mulai rekam antar-HP (latensi Bluetooth) di bawah sekitar 0,12 s. Semua HP juga harus memakai versi SonaLab yang sama.
+
 ### Mendeteksi saat tiba bunyi
 
-- Bunyi yang dipancarkan berupa **chirp**: nada 30 milidetik yang menyapu dari 2 kHz ke 6 kHz.
+- Bunyi yang dipancarkan berupa **chirp**: nada pendek yang menyapu frekuensi. Bawaannya 30 milidetik, dari 2 kHz ke 6 kHz, dengan kenyaringan 60%.
+- Frekuensi (1–3, 2–6, 4–8, atau 8–12 kHz), kenyaringan (30, 60, atau 90%), dan durasi (15, 30, atau 60 ms) bisa divariasikan di HP 1. Pilihan itu dikirim ke semua HP, dan template pendeteksi ikut disesuaikan.
 - Rekaman (48 000 sampel per detik) dikorelasikan dengan template chirp memakai **FFT** (*matched filter*). Puncak selubung korelasi menandai saat tiba bunyi.
 - Interpolasi parabola memberi ketelitian di bawah satu sampel (lebih halus dari 21 mikrodetik).
 - Bila pantulan dinding lebih kuat dari bunyi langsung, aplikasi memilih **puncak paling awal yang cukup kuat** (deteksi tepi depan), bukan puncak terbesar.
@@ -138,7 +156,7 @@ Kedua HP tidak berbagi jam, sehingga waktu tempuh tidak bisa diukur sebagai "wak
 
 ### Alat
 
-- 2 HP Android (8.0 ke atas) dengan SonaLab terpasang
+- 2 sampai 4 HP Android (8.0 ke atas) dengan SonaLab versi yang sama
 - Meteran atau penggaris panjang
 - Ruang lapang dan tenang (lapangan, lorong lebar, atau aula)
 - Termometer ruangan (disarankan)
@@ -211,7 +229,7 @@ Hasil uji pencocokan: set uji terpisah (pertanyaan yang tidak dipakai untuk meny
 
 ### Tur terpandu
 
-Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 13 langkah: suhu, HP 1 dan HP 2, sambungan Bluetooth, jarak, tombol Mulai, pengulangan jarak, hasil dan grafik, laporan, dan cara bertanya. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
+Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 14 langkah: suhu, HP 1 dan HP pemancar, sambungan Bluetooth, jarak, variasi bunyi, tombol Mulai, pengulangan jarak, hasil dan grafik, laporan, dan cara bertanya. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
 
 ### Menyusun laporan praktikum
 
@@ -284,6 +302,7 @@ SONA LAB/
 │       │   ├── Ranging.kt         chirp, FFT, korelasi, deteksi waktu tiba, regresi
 │       │   ├── Bt.kt              tautan Bluetooth Classic (RFCOMM)
 │       │   ├── GrafikView.kt      grafik dt terhadap D + garis regresi
+│       │   ├── Percobaan.kt       titik data + variasi, protokol pesan Bluetooth, perbandingan variasi
 │       │   ├── Laporan.kt         bagian laporan, panduan, pemeriksa isi, Markdown & HTML
 │       │   ├── TurView.kt         lapisan tur terpandu (redup + sorotan)
 │       │   ├── Pembaru.kt         cek & pasang pembaruan dari GitHub Releases
@@ -292,6 +311,7 @@ SONA LAB/
 │       │   └── KnowledgeBase.kt   41 topik tanya-jawab + kategori + aksi
 │       ├── main/assets/gelo.html  avatar versi aplikasi (tanpa panel demo)
 │       └── test/java/id/sonalab/
+│           ├── MultiHpTest.kt     simulasi 4 HP + 36 kombinasi variasi bunyi, protokol, penyimpanan
 │           ├── LaporanTest.kt     hitungan, pemeriksa, penyusun Markdown/HTML laporan
 │           ├── RangingTest.kt     simulasi galat (drift jam, offset, pantulan)
 │           └── TutorTest.kt       akurasi pencocokan, penolakan di luar topik
@@ -310,6 +330,8 @@ Rencana awal (PRD) adalah aplikasi web satu HP untuk percobaan **resonansi tabun
 |---|---|
 | Kompilasi APK | ✅ berhasil |
 | Algoritme pengukuran (simulasi: jam berbeda, drift, offset, pantulan, derau) | ✅ galat < 1 % |
+| 4 HP sekaligus + 36 kombinasi frekuensi × kenyaringan × durasi (simulasi) | ✅ v = 345,7–345,8 m/s (nilai benar simulasi 346,2), galat ≈ 0,15 % |
+| Bluetooth banyak HP (1 pusat + 3 pemancar) | ⏳ belum diuji di HP |
 | Tutor: pencocokan, penolakan di luar topik, panduan sesuai kondisi | ✅ lulus uji otomatis |
 | **Uji di HP sungguhan** | ⏳ **belum dilakukan** |
 | Akurasi nyata terhadap teori | ⏳ belum ada data |

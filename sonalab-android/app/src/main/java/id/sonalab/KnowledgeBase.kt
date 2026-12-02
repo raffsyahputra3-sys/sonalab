@@ -94,6 +94,8 @@ object KnowledgeBase {
         "lap_word" to Meta("Laporan", "Memindahkan laporan ke Word", listOf(LAPORAN), listOf("lap_premium")),
         "lap_premium" to Meta("Laporan", "Ekspor Word dengan AI (premium)", listOf(LAPORAN), listOf("lap_word")),
         "tur" to Meta("Memulai", "Ulangi tur pengenalan aplikasi", listOf(Aksi("Mulai tur", "aksi:tur"))),
+        "banyak_hp" to Meta("Bluetooth", "Memakai lebih dari dua HP", listOf(SIAPKAN, UKUR), listOf("pair", "hp1_hp2")),
+        "variasi" to Meta("Konsep", "Variasi frekuensi & kenyaringan", listOf(UKUR, HASIL), listOf("kecepatan_bunyi", "chirp")),
 
         "offline_privasi" to Meta("Lainnya", "Perlu internet? Rekaman disimpan?"),
         "ios" to Meta("Lainnya", "HP apa saja yang didukung?"),
@@ -545,6 +547,23 @@ object KnowledgeBase {
             listOf("laporan pakai ai", "premium itu apa", "ekspor word ai", "laporan otomatis ai", "bayar laporan", "file docx"),
             "Ekspor Word dengan AI (premium, Rp5.000 per laporan) sedang disiapkan. Nanti AI merapikan bahasa laporan dari data dan " +
                 "tulisanmu, lalu menyusunnya menjadi file Word. Sementara itu, laporan lengkap bisa disalin gratis dari menu Laporan."
+        ),
+
+        Entri(
+            "banyak_hp",
+            listOf("bisa pakai lebih dari dua hp", "pakai tiga hp", "hp pemancar lebih dari satu", "banyak hp sekaligus", "empat hp"),
+            "Bisa, sampai empat HP: HP 1 sebagai pusat dan tiga HP pemancar. Di HP 1 ketuk HP 1 (pusat), lalu di tiap HP lain ketuk " +
+                "HP pemancar dan pilih HP 1. Letakkan tiap HP pemancar di jarak berbeda dari HP 1 dan isi jaraknya di layar Ukur. " +
+                "Satu kali Mulai menghasilkan satu titik data per HP pemancar. Semua HP harus memakai versi SonaLab yang sama."
+        ),
+
+        Entri(
+            "variasi",
+            listOf("variasi frekuensi", "ubah frekuensi bunyi", "kenyaringan bunyi", "apakah frekuensi mempengaruhi kecepatan",
+                "bunyi keras lebih cepat", "durasi chirp"),
+            "Di kartu Variasi bunyi (layar Ukur, HP 1) kamu bisa memilih frekuensi chirp, kenyaringan, dan durasi. Ubah satu hal " +
+                "tiap seri pengukuran di beberapa jarak, lalu lihat Perbandingan variasi di layar Hasil. Menurut teori, kecepatan " +
+                "bunyi di udara tidak bergantung pada frekuensi maupun kenyaringan, hanya pada suhu udara. Percobaan ini menguji hal itu."
         ),
 
         Entri(

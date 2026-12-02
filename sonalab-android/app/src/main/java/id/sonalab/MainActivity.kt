@@ -61,7 +61,7 @@ class MainActivity : Activity() {
     private val HITUNG_MUNDUR_S = 3
     private val DURASI_REKAM_S = 5
     // Jeda antar-chirp sengaja pendek (~0,35 s): galat drift jam kristal = jeda x selisih ppm.
-    private val JEDA_PEMANCAR_S = doubleArrayOf(1.5, 1.85) // indeks 0 = HP 1, 1 = HP 2
+    // Waktu bunyi tiap HP: Ranging.waktuSlot(slot) = 1,5 s + 0,35 s x slot (HP 1 = slot 0, HP 2..4 = slot 1..3)
 
     // ---------- warna ----------
     // Token warna: gelap premium + aksen oranye (70% latar, 20% permukaan, 10% aksen)
@@ -95,11 +95,20 @@ class MainActivity : Activity() {
     private val data = ArrayList<DoubleArray>() // [jarak_m, dt_ms]
 
     private var sedangUkur = false
-    private var jarakAktif = 0.0
-    private var iSaya: Double? = null
-    private var iMitra: Double? = null
-    private var mitraGagal = false
-    private var sayaGagal = false
+    /** Slot HP ini: 0 = HP 1 (pusat), 1..3 = HP pemancar (HP 2..4). Untuk HP pemancar diberi lewat pesan HALO. */
+    private var slotSaya = 0
+    /** Variasi bunyi yang dipilih di HP 1. */
+    private var bunyi = Ranging.Bunyi.BAWAAN
+    /** Teks jarak per slot pemancar (diisi di HP 1). */
+    private val jarakPer = HashMap<Int, String>()
+    // putaran ukur yang sedang berjalan
+    private var slotsAktif: List<Int> = emptyList()
+    private var bunyiAktif = Ranging.Bunyi.BAWAAN
+    private var jarakAktif: Map<Int, Double> = emptyMap()
+    private var hasilSaya: Map<Int, Ranging.Hasil>? = null
+    private val hasilMitra = HashMap<Int, Double>()
+    private val gagalMitra = HashMap<Int, String>()
+    private var batasWaktu: Runnable? = null
 
     private var bt: BtLink? = null
     private var adapter: BluetoothAdapter? = null
@@ -261,8 +270,9 @@ class MainActivity : Activity() {
     /** Teks status sambungan + titik warna (hijau tersambung, oranye menunggu, abu belum). */
     private fun teksStatus(): Pair<String, Int> {
         val nyambung = bt?.tersambung == true
-        val namaPeran = when (peran) { 1 -> "HP 1"; 2 -> "HP 2"; else -> "" }
+        val namaPeran = when (peran) { 1 -> "HP 1"; 2 -> if (slotSaya > 0) "HP ${slotSaya + 1}" else "pemancar"; else -> "" }
         return when {
+            nyambung && peran == 1 -> "Tersambung \u00B7 HP 1 + ${bt?.jumlah ?: 0} pemancar" to HIJAU
             nyambung -> "Tersambung \u00B7 $namaPeran" to HIJAU
             peran != 0 -> "Menyambungkan \u00B7 $namaPeran" to AKSEN
             else -> "Belum tersambung" to TEKS_REDUP
@@ -394,15 +404,18 @@ class MainActivity : Activity() {
             LangkahTur("siapkan", "hp1", "Satu HP jadi HP 1",
                 "Siapkan dua HP yang sama-sama memasang SonaLab. Di HP pertama, ketuk kartu HP 1. HP inilah yang nanti mengisi jarak dan menekan Mulai.",
                 g("pointUp", "happy", "nod")),
-            LangkahTur("siapkan", "hp2", "HP lainnya jadi HP 2",
-                "Di HP kedua, ketuk kartu HP 2 lalu pilih nama HP 1 dari daftar. Kalau namanya belum muncul, pasangkan dulu kedua HP di Pengaturan Bluetooth.",
+            LangkahTur("siapkan", "hp2", "HP lain jadi pemancar",
+                "Di HP lain, ketuk kartu ini lalu pilih nama HP 1 dari daftar. Boleh sampai tiga HP pemancar sekaligus. Kalau nama HP 1 belum muncul, pasangkan dulu di Pengaturan Bluetooth.",
                 g("explain")),
             LangkahTur("siapkan", "bt", "Cek sambungan",
                 "Kalau titiknya hijau dan tertulis Tersambung, kedua HP sudah siap. Ketuk baris ini kapan saja untuk membuka Pengaturan Bluetooth.",
                 g("think", "thinking", "nod")),
             LangkahTur("ukur", "jarak", "Ukur jaraknya",
-                "Letakkan kedua HP berhadapan dan sama tinggi. Ukur jarak dari speaker HP 1 ke speaker HP 2 dengan meteran, lalu isi di sini dalam meter.",
+                "Letakkan HP berhadapan dan sama tinggi. Ukur jarak dari speaker HP 1 ke speaker tiap HP pemancar dengan meteran, lalu isi di sini dalam meter.",
                 g("pointUp")),
+            LangkahTur("ukur", "variasi", "Coba variasi bunyi",
+                "Di HP 1 kamu bisa mengubah frekuensi, kenyaringan, dan durasi bunyi. Ubah satu hal tiap seri, lalu bandingkan kecepatan bunyinya di layar Hasil.",
+                g("think", "thinking", "nod")),
             LangkahTur("ukur", "mulai", "Tekan Mulai, lalu hening",
                 "Tekan tombol ini di HP 1. Kedua HP akan berbunyi bergantian. Jangan bicara dan jangan sentuh HP selama delapan detik.",
                 g("shrug", "surprised", "shake", 3.0)),
@@ -671,32 +684,36 @@ class MainActivity : Activity() {
     }
 
     private var suhuEt: EditText? = null
-    private var jarakEt: EditText? = null
+
+    private val jarakEts = HashMap<Int, EditText>()
 
     private fun simpanMasukan() {
         suhuEt?.text?.toString()?.toDoubleOrNull()?.let { suhu = it }
-        jarakEt?.text?.toString()?.let { jarakTeks = it }
+        jarakEts.forEach { (slot, et) -> jarakPer[slot] = et.text.toString() }
+        jarakTeks = jarakPer[1] ?: jarakTeks
         simpanData()
     }
 
     // ---------- penyimpanan lokal (data tetap ada saat app dibuka lagi) ----------
     private fun simpanData() {
-        getSharedPreferences("sonalab", Context.MODE_PRIVATE).edit()
-            .putString("data", data.joinToString(";") { "${it[0]},${it[1]}" })
+        val e = getSharedPreferences("sonalab", Context.MODE_PRIVATE).edit()
+            .putString("data", Titik.keTeks(data))
             .putString("suhu", suhu.toString())
-            .apply()
+            .putString("bunyi", "${bunyi.f0},${bunyi.f1},${bunyi.persen},${bunyi.durMs}")
+        jarakPer.forEach { (k, v) -> e.putString("jarak_$k", v) }
+        e.apply()
     }
 
     private fun muatData() {
         val sp = getSharedPreferences("sonalab", Context.MODE_PRIVATE)
         sp.getString("suhu", null)?.toDoubleOrNull()?.let { suhu = it }
         data.clear()
-        sp.getString("data", "")!!.split(";").forEach { b ->
-            val a = b.split(",")
-            val d = a.getOrNull(0)?.toDoubleOrNull()
-            val t = a.getOrNull(1)?.toDoubleOrNull()
-            if (d != null && t != null) data.add(doubleArrayOf(d, t))
+        data.addAll(Titik.dariTeks(sp.getString("data", "") ?: ""))
+        sp.getString("bunyi", null)?.split(",")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 4 }?.let {
+            bunyi = Ranging.Bunyi(it[0], it[1], it[2].toInt(), it[3])
         }
+        for (k in 1..Ranging.MAKS_PEMANCAR) sp.getString("jarak_$k", null)?.let { jarakPer[k] = it }
+        jarakTeks = jarakPer[1] ?: ""
     }
 
     private fun halaman(judulTeks: String, vararg isi: View): ScrollView {
@@ -798,7 +815,7 @@ class MainActivity : Activity() {
 
     private fun layarSiapkan(): View {
         suhuEt = masukanBesar(suhu.toString(), "27").apply { minEms = 2 }
-        jarakEt = null
+        jarakEts.clear()
         val vt = Ranging.vTeori(suhu)
         val kol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -818,9 +835,11 @@ class MainActivity : Activity() {
         val kiri = kolom(
             kartuKontrol(R.drawable.ic_thermo, "Suhu udara",
                 baris(suhuEt!!, tv(" \u00B0C", 18f, warna = TEKS_REDUP, tipis = true)), null, null).apply { tag = "sorot:suhu" },
-            kartuKontrol(R.drawable.ic_bluetooth, "HP 1", tv("Tunggu sambungan", 15f), peran == 1) { simpanMasukan(); jadiHp1() }
+            kartuKontrol(R.drawable.ic_bluetooth, "HP 1 (pusat)",
+                tv(if (peran == 1 && (bt?.jumlah ?: 0) > 0) "${bt?.jumlah} HP pemancar" else "Tunggu sambungan", 15f), peran == 1) { simpanMasukan(); jadiHp1() }
                 .apply { tag = "sorot:hp1" },
-            kartuKontrol(R.drawable.ic_phone, "HP 2", tv("Sambung ke HP 1", 15f), peran == 2) { simpanMasukan(); jadiHp2() }
+            kartuKontrol(R.drawable.ic_phone, if (peran == 2 && slotSaya > 0) "HP ${slotSaya + 1}" else "HP pemancar",
+                tv("Sambung ke HP 1", 15f), peran == 2) { simpanMasukan(); jadiHp2() }
                 .apply { tag = "sorot:hp2" },
         )
         val kanan = FrameLayout(this).apply {
@@ -920,9 +939,9 @@ class MainActivity : Activity() {
     private fun siapkanLink(): BtLink {
         bt?.batal()
         val l = BtLink(
-            onPesan = { p -> main.post { terimaPesan(p) } },
+            onPesan = { slot, p -> main.post { terimaPesan(slot, p) } },
             onStatus = { s -> main.post { setStatusBt(s) } },
-            onTerputus = { main.post { if (sedangUkur) batalUkur("Sambungan terputus.") } },
+            onTerputus = { slot -> main.post { terputus(slot) } },
         )
         bt = l
         return l
@@ -974,23 +993,49 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun terimaPesan(p: String) {
-        val bagian = p.split(";")
-        when (bagian[0]) {
-            "MULAI" -> {
-                val d = bagian.getOrNull(1)?.toDoubleOrNull() ?: return
-                if (peran == 2 && !sedangUkur) mulaiUkur(d)
+    private fun terimaPesan(dari: Int, baris: String) {
+        when (val p = Protokol.baca(baris)) {
+            is Protokol.Pesan.Halo -> if (peran == 2) {
+                slotSaya = p.slot
+                statusBt = "Tersambung sebagai HP ${p.slot + 1}"
+                setStatusBt(statusBt)
             }
-            "HASIL" -> {
-                iMitra = bagian.getOrNull(1)?.toDoubleOrNull()
+            is Protokol.Pesan.Mulai -> if (peran == 2 && !sedangUkur && slotSaya in p.slots) {
+                bunyi = p.bunyi
+                mulaiUkur(p.slots, p.bunyi, emptyMap())
+            }
+            is Protokol.Pesan.Hasil -> if (peran == 1 && sedangUkur && dari in slotsAktif) {
+                hasilMitra[dari] = p.ms
                 cekSelesai()
             }
-            "GAGAL" -> {
-                mitraGagal = true
+            is Protokol.Pesan.Gagal -> if (peran == 1 && sedangUkur && dari in slotsAktif) {
+                gagalMitra[dari] = p.alasan
                 cekSelesai()
             }
-            "BATAL" -> if (sedangUkur) batalUkur("HP lain membatalkan.")
+            is Protokol.Pesan.Titik -> if (peran == 2) {
+                data.add(Titik.buat(p.jarak, p.dt, bunyiAktif, slotSaya + 1))
+                simpanData()
+                setStatusUkur("Tercatat: D = %.3f m, dt = %.3f ms, v kasar = %.1f m/s.".format(p.jarak, p.dt, 2 * p.jarak / (p.dt / 1000.0)))
+            }
+            is Protokol.Pesan.Batal -> if (sedangUkur) {
+                if (peran == 1) bt?.kirim(Protokol.BATAL) // teruskan ke HP pemancar lain
+                batalUkur(if (peran == 1) "HP ${dari + 1} membatalkan." else "HP 1 membatalkan.")
+            }
+            is Protokol.Pesan.TidakDikenal -> if (baris.startsWith("MULAI;") || baris.startsWith("HASIL;")) {
+                setStatusUkur("HP lain memakai SonaLab versi lama. Perbarui semua HP ke versi yang sama.")
+            }
         }
+    }
+
+    private fun terputus(slot: Int) {
+        if (peran == 2) {
+            slotSaya = 0
+            if (sedangUkur) batalUkur("Sambungan ke HP 1 terputus.")
+        } else if (sedangUkur && slot in slotsAktif && slot !in hasilMitra) {
+            gagalMitra[slot] = "terputus"
+            cekSelesai()
+        }
+        if (!sedangUkur && (layar == "siapkan" || layar == "ukur")) { simpanMasukan(); tampil(layar) }
     }
 
     // ---------- layar Ukur ----------
@@ -1002,7 +1047,7 @@ class MainActivity : Activity() {
 
     private fun layarUkur(): View {
         suhuEt = null
-        jarakEt = if (peran == 2) null else masukanBesar(jarakTeks, "2.000")
+        jarakEts.clear()
         val kol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(14), dp(20), dp(8))
@@ -1029,20 +1074,37 @@ class MainActivity : Activity() {
         perangkatView = pv
         kol.addView(pv, LinearLayout.LayoutParams(-1, dp(190)).apply { topMargin = dp(8); bottomMargin = dp(8) })
 
-        // jarak
-        val nilaiJarak: View = jarakEt?.let { baris(it, tv(" m", 18f, warna = TEKS_REDUP, tipis = true)) }
-            ?: tv("Diisi di HP 1", 17f, tipis = true)
-        kol.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        // jarak: satu baris per HP pemancar yang tersambung (diisi di HP 1)
+        val kartuJarak = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             background = kaca()
             setPadding(dp(14), dp(12), dp(16), dp(12))
-            addView(kotakIkon(R.drawable.ic_ruler))
-            addView(kolom(tv("Jarak speaker ke speaker", 12f, warna = TEKS_REDUP), nilaiJarak).apply {
-                setPadding(dp(12), 0, 0, 0)
-            }, LinearLayout.LayoutParams(0, -2, 1f))
             tag = "sorot:jarak"
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        }
+        if (peran == 2) {
+            kartuJarak.addView(baris(kotakIkon(R.drawable.ic_ruler), spasi(12),
+                kolom(tv("Jarak speaker ke speaker", 12f, warna = TEKS_REDUP), tv("Diisi di HP 1", 17f, tipis = true))))
+        } else {
+            val pemancar = bt?.daftar()?.takeIf { it.isNotEmpty() } ?: listOf(1 to "")
+            pemancar.forEachIndexed { i, (slot, nama) ->
+                val et = masukanBesar(jarakPer[slot] ?: "", "2.000")
+                jarakEts[slot] = et
+                val label = "Jarak HP 1 ↔ HP ${slot + 1}" + if (nama.isNotEmpty()) " ($nama)" else ""
+                kartuJarak.addView(baris(
+                    if (i == 0) kotakIkon(R.drawable.ic_ruler) else spasi(44), spasi(12),
+                    kolom(tv(label, 12f, warna = TEKS_REDUP), baris(et, tv(" m", 18f, warna = TEKS_REDUP, tipis = true)))
+                        .also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                ).apply { if (i > 0) setPadding(0, dp(10), 0, 0) })
+            }
+            if ((bt?.jumlah ?: 0) in 1 until Ranging.MAKS_PEMANCAR && peran == 1) {
+                kartuJarak.addView(tv("Bisa ditambah sampai ${Ranging.MAKS_PEMANCAR} HP pemancar: di HP lain ketuk HP 2 di layar Siapkan.",
+                    12f, warna = TEKS_REDUP).apply { setPadding(dp(56), dp(10), 0, 0) })
+            }
+        }
+        kol.addView(kartuJarak, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+
+        // variasi bunyi
+        kol.addView(kartuVariasi(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
         // jumlah data
         kol.addView(LinearLayout(this).apply {
@@ -1114,11 +1176,70 @@ class MainActivity : Activity() {
             ).apply { setPadding(0, dp(10), 0, 0) })
         }
         kol.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-        kol.addView(tv("Kedua HP diam & hening selama ${DURASI_REKAM_S + HITUNG_MUNDUR_S} detik setelah Mulai.", 12f, warna = TEKS_REDUP).apply {
+        kol.addView(tv("Semua HP diam & hening selama ${DURASI_REKAM_S + HITUNG_MUNDUR_S} detik setelah Mulai.", 12f, warna = TEKS_REDUP).apply {
             gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(12))
         })
         setProgres(if (sedangUkur) progresSekarang() else if (statusUkur.startsWith("Tercatat")) 1f else 0f)
         return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+    }
+
+    /** Kartu pilihan variasi bunyi (frekuensi, kenyaringan, durasi). Hanya bisa diubah di HP 1. */
+    private fun kartuVariasi(): View {
+        val kartu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = kaca()
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            tag = "sorot:variasi"
+        }
+        val bisaUbah = peran != 2
+        kartu.addView(baris(
+            tv("Variasi bunyi", 15f, true), spasi(berat = 1f),
+            pil("▶ Dengar", false) { if (!sedangUkur) bunyikanChirp(bunyi) },
+        ))
+        if (!bisaUbah) {
+            kartu.addView(tv("Diatur di HP 1: ${bunyi.label}", 13f, warna = TEKS_REDUP).apply { setPadding(0, dp(6), 0, 0) })
+            return kartu
+        }
+        kartu.addView(tv("Ubah satu hal saja tiap seri pengukuran, lalu bandingkan v di layar Hasil.", 12.5f, warna = TEKS_REDUP)
+            .apply { setPadding(0, dp(4), 0, dp(4)) })
+        fun barisPilihan(judul: String, opsi: List<Pair<String, Ranging.Bunyi>>) {
+            kartu.addView(tv(judul, 12f, warna = TEKS_REDUP).apply { setPadding(0, dp(10), 0, dp(6)) })
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val tombolList = ArrayList<Pair<TextView, Ranging.Bunyi>>()
+            fun segarkan() = tombolList.forEach { (t, b) ->
+                val pilih = when (judul) {
+                    "Frekuensi" -> b.f0 == bunyi.f0 && b.f1 == bunyi.f1
+                    "Kenyaringan" -> b.persen == bunyi.persen
+                    else -> b.durMs == bunyi.durMs
+                }
+                (t.background as GradientDrawable).apply {
+                    if (pilih) { setColor(AKSEN); setStroke(dp(1), AKSEN) } else { setColor(0x14FFFFFF); setStroke(dp(1), 0x1FFFFFFF) }
+                }
+            }
+            opsi.forEach { (label, b) ->
+                val t = pil(label, false) {}
+                t.setOnClickListener {
+                    if (sedangUkur) return@setOnClickListener
+                    // ubah hanya parameter baris ini; pilihan baris lain tetap
+                    bunyi = when (judul) {
+                        "Frekuensi" -> bunyi.copy(f0 = b.f0, f1 = b.f1)
+                        "Kenyaringan" -> bunyi.copy(persen = b.persen)
+                        else -> bunyi.copy(durMs = b.durMs)
+                    }
+                    simpanData(); segarkan()
+                }
+                tombolList.add(t to b)
+                r.addView(t, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
+            }
+            segarkan()
+            kartu.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(r) })
+        }
+        barisPilihan("Frekuensi", Ranging.Bunyi.PILIHAN_FREK.map { (a, b) ->
+            val x = bunyi.copy(f0 = a, f1 = b); x.labelFrek to x
+        })
+        barisPilihan("Kenyaringan", Ranging.Bunyi.PILIHAN_PERSEN.map { p -> "$p%" to bunyi.copy(persen = p) })
+        barisPilihan("Durasi", Ranging.Bunyi.PILIHAN_DUR.map { d -> "%.0f ms".format(d) to bunyi.copy(durMs = d) })
+        return kartu
     }
 
     private fun tekanMulai() {
@@ -1167,42 +1288,65 @@ class MainActivity : Activity() {
     }
 
     private fun mintaMulai() {
-        val d = jarakTeks.toDoubleOrNull()
-        if (d == null || d <= 0) {
-            Toast.makeText(this, "Isi jarak D (m) dulu.", Toast.LENGTH_SHORT).show(); return
-        }
         if (bt?.tersambung != true) {
             Toast.makeText(this, "Bluetooth belum tersambung.", Toast.LENGTH_SHORT).show(); return
         }
         if (sedangUkur) return
+        val pemancar = bt?.daftar()?.map { it.first } ?: emptyList()
+        val jarak = HashMap<Int, Double>()
+        for (k in pemancar) {
+            val d = jarakPer[k]?.replace(',', '.')?.toDoubleOrNull()
+            if (d == null || d <= 0) {
+                Toast.makeText(this, "Isi jarak HP 1 ↔ HP ${k + 1} (m) dulu.", Toast.LENGTH_SHORT).show(); return
+            }
+            jarak[k] = d
+        }
+        val slots = listOf(0) + pemancar
         denganIzin {
-            bt?.kirim("MULAI;$d")
-            mulaiUkur(d)
+            bt?.kirim(Protokol.mulai(bunyi, slots))
+            mulaiUkur(slots, bunyi, jarak)
         }
     }
 
     // ---------- inti pengukuran ----------
-    private fun mulaiUkur(d: Double) {
+    private fun mulaiUkur(slots: List<Int>, b: Ranging.Bunyi, jarak: Map<Int, Double>) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            setStatusUkur("Izin mikrofon belum diberikan."); return
+            setStatusUkur("Izin mikrofon belum diberikan.")
+            if (peran == 2) bt?.kirim(Protokol.gagal(slotSaya, "Izin mikrofon HP ${slotSaya + 1} belum diberikan."))
+            return
         }
         sedangUkur = true
         mulaiUkurMs = SystemClock.uptimeMillis()
         segarkanKontrol()
         jalankanTickerProgres()
-        jarakAktif = d
-        iSaya = null; iMitra = null; mitraGagal = false; sayaGagal = false
+        slotsAktif = slots
+        bunyiAktif = b
+        jarakAktif = jarak
+        hasilSaya = null
+        hasilMitra.clear(); gagalMitra.clear()
         if (layar != "ukur") tampil("ukur")
 
-        val idx = if (peran == 2) 1 else 0
         for (i in 0 until HITUNG_MUNDUR_S) {
             main.postDelayed({ if (sedangUkur) setStatusUkur("Bersiap... ${HITUNG_MUNDUR_S - i}") }, i * 1000L)
         }
-        main.postDelayed({ if (sedangUkur) rekam(idx) }, HITUNG_MUNDUR_S * 1000L)
+        main.postDelayed({ if (sedangUkur) rekam(slotSaya) }, HITUNG_MUNDUR_S * 1000L)
+        // HP 1: jangan menunggu selamanya bila ada HP pemancar yang diam (mis. versi app berbeda)
+        if (peran == 1) {
+            batasWaktu?.let { main.removeCallbacks(it) }
+            val r = Runnable {
+                if (!sedangUkur) return@Runnable
+                slots.drop(1).filter { it !in hasilMitra && it !in gagalMitra }.forEach {
+                    gagalMitra[it] = "tidak menjawab (pastikan versi SonaLab sama)"
+                }
+                cekSelesai()
+            }
+            batasWaktu = r
+            main.postDelayed(r, (HITUNG_MUNDUR_S + DURASI_REKAM_S + 8) * 1000L)
+        }
     }
 
     @SuppressLint("MissingPermission")
-    private fun rekam(idx: Int) {
+    private fun rekam(slot: Int) {
         val sr = Ranging.SR
         val total = sr * DURASI_REKAM_S
         val minBuf = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -1219,15 +1363,18 @@ class MainActivity : Activity() {
         }
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
             rec.release()
-            selesaiSaya(null, "Mikrofon tidak bisa dibuka."); return
+            val lain = if (slot == 0) slotsAktif.drop(1) else listOf(0)
+            selesaiSaya(lain.associateWith { Ranging.Hasil(false, alasan = "Mikrofon HP ${slot + 1} tidak bisa dibuka.") }); return
         }
 
         val mulaiMs = System.currentTimeMillis()
         rec.startRecording()
         val buf = ShortArray(total)
 
-        // chirp dibunyikan pada waktu tetap sesuai peran
-        main.postDelayed({ if (sedangUkur) bunyikanChirp() }, (JEDA_PEMANCAR_S[idx] * 1000).toLong())
+        // chirp dibunyikan pada waktu slot HP ini
+        val b = bunyiAktif
+        val slots = slotsAktif
+        main.postDelayed({ if (sedangUkur) bunyikanChirp(b) }, (Ranging.waktuSlot(slot) * 1000).toLong())
         val tik = object : Runnable {
             override fun run() {
                 if (!sedangUkur) return
@@ -1250,18 +1397,20 @@ class MainActivity : Activity() {
             if (!sedangUkur) return@Thread
             main.post { setStatusUkur("Menghitung...") }
             val x = DoubleArray(n) { buf[it] / 32768.0 }
-            val h = Ranging.ukurSelang(x, sr)
+            val lain = if (slot == 0) slots.drop(1) else listOf(0)
+            val h = Ranging.ukurSelangBanyak(x, sr, slot, lain, b)
             main.post {
                 if (!sedangUkur) return@post
-                if (!h.ok) selesaiSaya(null, h.alasan) else selesaiSaya(h.selangMs, "")
+                selesaiSaya(h)
             }
         }.start()
     }
 
-    private fun bunyikanChirp() {
+    private fun bunyikanChirp(b: Ranging.Bunyi) {
         val sr = Ranging.SR
-        val c = Ranging.chirp(sr)
-        val pcm = ShortArray(c.size) { (c[it] * 0.6 * Short.MAX_VALUE).toInt().toShort() }
+        val c = Ranging.chirp(sr, 0.0, b)
+        val amp = b.persen / 100.0
+        val pcm = ShortArray(c.size) { (c[it] * amp * Short.MAX_VALUE).toInt().toShort() }
         val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -1284,44 +1433,72 @@ class MainActivity : Activity() {
         main.postDelayed({ try { track.release() } catch (_: Exception) {} }, 500)
     }
 
-    private fun selesaiSaya(ms: Double?, alasan: String) {
-        if (ms == null) {
-            sayaGagal = true
-            setStatusUkur(alasan)
-            bt?.kirim("GAGAL")
-        } else {
-            iSaya = ms
-            setStatusUkur("Selang HP ini: %+.3f ms. Menunggu HP lain...".format(ms))
-            bt?.kirim("HASIL;$ms")
+    private fun selesaiSaya(h: Map<Int, Ranging.Hasil>) {
+        if (peran == 2) {
+            // HP pemancar: kirim selangnya ke HP 1; titik data dikirim balik oleh HP 1 (TITIK2)
+            val r = h[0]
+            if (r == null || !r.ok) {
+                val alasan = r?.alasan ?: "Gagal mengukur."
+                bt?.kirim(Protokol.gagal(slotSaya, alasan))
+                setStatusUkur(alasan)
+            } else {
+                bt?.kirim(Protokol.hasil(slotSaya, r.selangMs))
+                setStatusUkur("Selang HP ini: %+.3f ms. Terkirim ke HP 1, menunggu hasil...".format(r.selangMs))
+            }
+            sedangUkur = false
+            segarkanKontrol()
+            return
         }
+        hasilSaya = h
+        setStatusUkur("Menunggu hasil dari HP pemancar...")
         cekSelesai()
     }
 
+    /** HP 1: gabungkan bila hasil sendiri dan semua HP pemancar (berhasil/gagal) sudah masuk. */
     private fun cekSelesai() {
-        if (!sedangUkur) return
-        if (sayaGagal || mitraGagal) {
-            sedangUkur = false
-            segarkanKontrol()
-            if (mitraGagal && !sayaGagal) setStatusUkur("HP lain gagal mendeteksi bunyi. Ulangi (naikkan volume / dekatkan).")
-            return
-        }
-        val a = iSaya
-        val b = iMitra
-        if (a == null || b == null) return
+        if (!sedangUkur || peran != 1) return
+        val saya = hasilSaya
+        val pemancar = slotsAktif.drop(1)
+        val belum = pemancar.filter { it !in hasilMitra && it !in gagalMitra }
+        if (saya == null || belum.isNotEmpty()) return
         sedangUkur = false
+        batasWaktu?.let { main.removeCallbacks(it) }
         segarkanKontrol()
-        val dt = a + b
-        if (dt <= 0) {
-            setStatusUkur("Hasil tidak masuk akal (dt = %.3f ms). Ulangi.".format(dt)); return
+        val laporan = ArrayList<String>()
+        var tercatat = 0
+        for (k in pemancar) {
+            val hp = "HP ${k + 1}"
+            val a = saya[k]
+            val b = hasilMitra[k]
+            when {
+                gagalMitra[k] != null -> laporan.add("$hp: ${gagalMitra[k]}")
+                a == null || !a.ok -> laporan.add("$hp: ${a?.alasan ?: "gagal"}")
+                b == null -> laporan.add("$hp: tidak ada hasil")
+                else -> {
+                    val dt = a.selangMs + b
+                    val d = jarakAktif[k] ?: 0.0
+                    if (dt <= 0) laporan.add("$hp: hasil tidak masuk akal (dt = %.3f ms)".format(dt))
+                    else {
+                        data.add(Titik.buat(d, dt, bunyiAktif, k + 1))
+                        bt?.kirimKe(k, Protokol.titik(d, dt))
+                        tercatat++
+                        laporan.add("$hp: D = %.3f m, dt = %.3f ms, v kasar = %.1f m/s".format(d, dt, 2 * d / (dt / 1000.0)))
+                    }
+                }
+            }
         }
-        data.add(doubleArrayOf(jarakAktif, dt))
         simpanData()
-        val vKasar = 2 * jarakAktif / (dt / 1000.0)
-        setStatusUkur("Tercatat: D = %.3f m, dt = %.3f ms, v kasar = %.1f m/s. Ubah jarak lalu ulangi.".format(jarakAktif, dt, vKasar))
+        val judul = when {
+            tercatat == pemancar.size -> "Tercatat $tercatat titik."
+            tercatat > 0 -> "Tercatat $tercatat dari ${pemancar.size} titik."
+            else -> "Belum ada titik tercatat. Naikkan kenyaringan atau dekatkan HP, lalu ulangi."
+        }
+        setStatusUkur(judul + "\n" + laporan.joinToString("\n"))
     }
 
     private fun batalUkur(alasan: String) {
         sedangUkur = false
+        batasWaktu?.let { main.removeCallbacks(it) }
         segarkanKontrol()
         setStatusUkur(alasan)
     }
@@ -1336,7 +1513,7 @@ class MainActivity : Activity() {
             btNyala = adapter?.isEnabled == true,
             peran = peran,
             tersambung = bt?.tersambung == true,
-            jarakTerisi = (jarakTeks.toDoubleOrNull() ?: 0.0) > 0,
+            jarakTerisi = jarakPer.values.any { (it.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0 },
             sedangUkur = sedangUkur,
             jarakData = data.map { it[0] },
             r2 = if (ok && data.size > 2) reg!!.r2 else null,
@@ -1453,7 +1630,7 @@ class MainActivity : Activity() {
     }
 
     private fun layarTutor(): View {
-        suhuEt = null; jarakEt = null
+        suhuEt = null; jarakEts.clear()
         val ctx0 = buatKonteks()
         siapkanTts()
         val sapaBaru = chat.isEmpty()
@@ -1681,7 +1858,7 @@ class MainActivity : Activity() {
     }
 
     private fun layarLaporan(): View {
-        suhuEt = null; jarakEt = null
+        suhuEt = null; jarakEts.clear()
         kartuLap.clear()
         val r = Laporan.ringkas(data, suhu)
         // tanggal praktikum otomatis bila belum diisi
@@ -1905,7 +2082,7 @@ class MainActivity : Activity() {
     private fun mdLaporan() = Laporan.susun(lapIdentitas(), lapIsiSemua(), Laporan.ringkas(data, suhu))
 
     private fun layarPratinjau(): View {
-        suhuEt = null; jarakEt = null
+        suhuEt = null; jarakEts.clear()
         val r = Laporan.ringkas(data, suhu)
         val md = mdLaporan()
         val html = Laporan.halamanHtml(md)
@@ -1998,7 +2175,7 @@ class MainActivity : Activity() {
     }
 
     private fun layarHasil(): View {
-        suhuEt = null; jarakEt = null
+        suhuEt = null; jarakEts.clear()
         val reg = Ranging.regresi(data.map { it[0] }, data.map { it[1] })
         val vt = Ranging.vTeori(suhu)
 
@@ -2056,6 +2233,7 @@ class MainActivity : Activity() {
                 addView(kolom(
                     tv("%.3f m  \u00B7  %.3f ms".format(p[0], p[1]), 15f),
                     tv("v terkoreksi %.1f m/s".format(v), 12.5f, warna = TEKS_REDUP),
+                    tv("HP ${Titik.hp(p)} \u00B7 ${Titik.bunyi(p).label}", 11.5f, warna = TEKS_REDUP),
                 ).apply { setPadding(dp(12), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
                 addView(ImageView(this@MainActivity).apply {
                     setImageResource(R.drawable.ic_trash); setColorFilter(TEKS_REDUP)
@@ -2086,13 +2264,38 @@ class MainActivity : Activity() {
             "Hasil", utama,
             HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) }
                 .also { it.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) } },
-            GrafikView(this, data).apply { tag = "sorot:grafik" }, kartuData, aksiBawah,
+            GrafikView(this, data).apply { tag = "sorot:grafik" }, kartuPerbandingan(), kartuData, aksiBawah,
         )
     }
 
+    /** v per variasi (frekuensi, kenyaringan, durasi, HP). Kosong bila semua data memakai bunyi yang sama. */
+    private fun kartuPerbandingan(): View {
+        val jenis = Variasi.yangBervariasi(data)
+        if (jenis.isEmpty()) return spasi(tinggi = 0)
+        val k = kartu(tv("Perbandingan variasi", 16f, true))
+        k.tag = "sorot:perbandingan"
+        jenis.forEach { j ->
+            k.addView(tv(j.judul.uppercase(), 11.5f, true, TEKS_REDUP).apply { letterSpacing = 0.08f; setPadding(0, dp(12), 0, dp(4)) })
+            Variasi.kelompok(data, j).forEach { g ->
+                k.addView(baris(
+                    tv(g.label, 14f).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                    tv(if (g.v != null) "%.1f ± %.1f m/s".format(g.v, g.dv) else "perlu ≥ 2 jarak", 14f, g.v != null,
+                        if (g.v != null) TEKS else TEKS_REDUP),
+                    tv("  ${g.n} titik", 12f, warna = TEKS_REDUP),
+                ).apply { setPadding(0, dp(4), 0, dp(4)) })
+            }
+        }
+        k.addView(tv("Bila nilai v tiap kelompok sama dalam batas ralat (±), kecepatan bunyi tidak bergantung pada variasi itu.",
+            12.5f, warna = TEKS_REDUP).apply { setPadding(0, dp(10), 0, 0); setLineSpacing(0f, 1.15f) })
+        return k
+    }
+
     private fun bagikan() {
-        val sb = StringBuilder("jarak_m;dt_ms\n")
-        data.forEach { sb.append("%.3f;%.3f\n".format(it[0], it[1])) }
+        val sb = StringBuilder("jarak_m;dt_ms;f0_hz;f1_hz;kenyaringan_persen;durasi_ms;hp\n")
+        data.forEach {
+            val b = Titik.bunyi(it)
+            sb.append(String.format(Locale.US, "%.3f;%.3f;%.0f;%.0f;%d;%.0f;%d\n", it[0], it[1], b.f0, b.f1, b.persen, b.durMs, Titik.hp(it)))
+        }
         val i = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "Data SonaLab")

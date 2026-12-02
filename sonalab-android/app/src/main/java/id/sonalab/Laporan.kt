@@ -103,7 +103,8 @@ object Laporan {
                 "4. Meletakkan kedua ponsel berhadapan pada ketinggian yang sama.\n" +
                 "5. Mengukur jarak antara speaker kedua ponsel dengan meteran, lalu mengisinya di HP 1.\n" +
                 "6. Menekan Mulai di HP 1 dan menjaga ruangan tetap hening selama pengukuran.\n" +
-                "7. Mengulangi langkah 5 dan 6 pada 4 sampai 6 jarak berbeda.\n" +
+                "7. Mengulangi langkah 5 dan 6 pada 4 sampai 6 jarak berbeda (bila memakai lebih dari satu HP pemancar, " +
+                "tiap HP diletakkan pada jarak berbeda sehingga satu kali ukur menghasilkan beberapa titik).\n" +
                 "8. Mencatat data dan hasil analisis dari layar Hasil.",
         ),
         Bagian(
@@ -190,14 +191,24 @@ object Laporan {
         if (r.n == 0) return "Belum ada data. Lakukan pengukuran di layar Ukur terlebih dahulu."
         val sb = StringBuilder()
         sb.append("Suhu udara saat percobaan: ${f(r.suhu, 1)} °C\n\n")
-        sb.append("| No | Jarak D (m) | Waktu tempuh Δt (ms) | v terkoreksi (m/s) |\n")
-        sb.append("|---|---|---|---|\n")
+        val variasi = Variasi.yangBervariasi(r.data).isNotEmpty()
+        if (!variasi && r.n > 0) {
+            val b = Titik.bunyi(r.data[0])
+            sb.append("Bunyi chirp: ${b.labelFrek}, kenyaringan ${b.persen}%, durasi ${f(b.durMs, 0)} ms.\n\n")
+        }
+        sb.append("| No | Jarak D (m) | Waktu tempuh Δt (ms) | v terkoreksi (m/s) |" + (if (variasi) " HP | Frekuensi | Kenyaringan | Durasi |" else "") + "\n")
+        sb.append("|---|---|---|---|" + (if (variasi) "---|---|---|---|" else "") + "\n")
         r.data.forEachIndexed { i, p ->
             val dtKor = if (r.reg != null) p[1] - r.reg.a else p[1]
             val v = if (dtKor > 0) 2 * p[0] / (dtKor / 1000.0) else Double.NaN
-            sb.append("| ${i + 1} | ${f(p[0], 3)} | ${f(p[1], 3)} | ${if (v.isNaN()) "-" else f(v, 1)} |\n")
+            sb.append("| ${i + 1} | ${f(p[0], 3)} | ${f(p[1], 3)} | ${if (v.isNaN()) "-" else f(v, 1)} |")
+            if (variasi) {
+                val b = Titik.bunyi(p)
+                sb.append(" HP ${Titik.hp(p)} | ${b.labelFrek} | ${b.persen}% | ${f(b.durMs, 0)} ms |")
+            }
+            sb.append("\n")
         }
-        sb.append("\nΔt adalah jumlah selang waktu yang diukur kedua HP (waktu tempuh dua arah).")
+        sb.append("\nΔt adalah jumlah selang waktu yang diukur HP 1 dan HP pasangannya (waktu tempuh dua arah).")
         return sb.toString()
     }
 
@@ -217,7 +228,23 @@ object Laporan {
             "Nilai teori pada ${f(r.suhu, 1)} °C:\n\n" +
             "v teori = 331,3 × √(1 + ${f(r.suhu, 1)} / 273,15) = ${f(r.vTeori, 1)} m/s\n\n" +
             "Selisih relatif = |v − v teori| / v teori × 100% = ${f(r.selisihPersen ?: 0.0, 2)}%\n\n" +
-            "Koreksi geometri dari intersep: −a × v = ${f(r.koreksiCm ?: 0.0, 1)} cm."
+            "Koreksi geometri dari intersep: −a × v = ${f(r.koreksiCm ?: 0.0, 1)} cm." +
+            perbandinganVariasi(r)
+    }
+
+    /** Tabel v per kelompok variasi (kosong bila tidak ada variasi). */
+    fun perbandinganVariasi(r: Ringkasan): String {
+        val jenis = Variasi.yangBervariasi(r.data)
+        if (jenis.isEmpty()) return ""
+        val sb = StringBuilder("\n\nPerbandingan cepat rambat bunyi antar-variasi (regresi terpisah tiap kelompok):\n\n")
+        sb.append("| Variasi | Kelompok | v (m/s) | Jumlah titik |\n|---|---|---|---|\n")
+        jenis.forEach { j ->
+            Variasi.kelompok(r.data, j).forEach { g ->
+                val v = if (g.v != null) "${f(g.v, 1)} ± ${f(g.dv ?: 0.0, 1)}" else "perlu ≥ 2 jarak"
+                sb.append("| ${j.judul} | ${g.label} | $v | ${g.n} |\n")
+            }
+        }
+        return sb.toString().trimEnd()
     }
 
     fun kerangkaPembahasan(r: Ringkasan): String {
