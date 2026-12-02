@@ -129,6 +129,22 @@ class MultiHpTest {
     }
 
     @Test
+    fun tahapPengirimPenerima() {
+        assertEquals(
+            listOf("Tahap 1: HP 1 mengirim → HP 2 menerima", "Tahap 2: HP 2 mengirim → HP 1 menerima"),
+            Tahap.daftar(listOf(0, 1)),
+        )
+        val tiga = listOf(0, 1, 2)
+        assertEquals("Tahap 2: HP 2 mengirim → HP 1, HP 3 menerima", Tahap.daftar(tiga)[1])
+        assertEquals(-1, Tahap.indeksSaatIni(tiga, 0.5))
+        assertEquals(0, Tahap.indeksSaatIni(tiga, Ranging.waktuSlot(0) + 0.1))
+        assertEquals(1, Tahap.indeksSaatIni(tiga, Ranging.waktuSlot(1) + 0.1))
+        assertEquals(2, Tahap.indeksSaatIni(tiga, Ranging.waktuSlot(2) + 0.1))
+        assertEquals(3, Tahap.indeksSaatIni(tiga, 4.5))
+        assertTrue(Tahap.statusSaatIni(tiga, 4.5).contains("selesai"))
+    }
+
+    @Test
     fun simpanDataLamaDanBaru() {
         val lama = Titik.dariTeks("1.0,5.5;2.0,11.3")
         assertEquals(2, lama.size)

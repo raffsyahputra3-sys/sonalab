@@ -81,6 +81,37 @@ object Protokol {
     }
 }
 
+/**
+ * Tahapan pengirim -> penerima untuk ditampilkan ke pengguna. Tiap HP bergiliran menjadi pengirim
+ * (sesuai slot), sementara semua HP lain menjadi penerima.
+ */
+object Tahap {
+    fun nama(slot: Int) = "HP ${slot + 1}"
+
+    /** Contoh: "Tahap 2: HP 2 mengirim → HP 1, HP 3 menerima". */
+    fun daftar(slots: List<Int>): List<String> = slots.sorted().mapIndexed { i, s ->
+        val penerima = slots.sorted().filter { it != s }.joinToString(", ") { nama(it) }
+        "Tahap ${i + 1}: ${nama(s)} mengirim → $penerima menerima"
+    }
+
+    /** Indeks tahap yang sedang berjalan pada detik ke-t rekaman; -1 = belum mulai, size = semua selesai. */
+    fun indeksSaatIni(slots: List<Int>, t: Double): Int {
+        val urut = slots.sorted()
+        if (urut.isEmpty() || t < Ranging.waktuSlot(urut.first()) - 0.05) return -1
+        val i = urut.indexOfLast { t >= Ranging.waktuSlot(it) - 0.05 }
+        return if (t > Ranging.waktuSlot(urut.last()) + 0.3) urut.size else i
+    }
+
+    fun statusSaatIni(slots: List<Int>, t: Double): String {
+        val d = daftar(slots)
+        return when (val i = indeksSaatIni(slots, t)) {
+            -1 -> "Merekam. Semua HP siap menerima..."
+            d.size -> "Semua tahap selesai. Merekam sisa gema..."
+            else -> d[i]
+        }
+    }
+}
+
 /** Bandingkan v antar-variasi (frekuensi, kenyaringan, durasi, HP). */
 object Variasi {
     enum class Jenis(val judul: String) { FREK("Frekuensi"), KERAS("Kenyaringan"), DURASI("Durasi"), HP("HP pemancar") }

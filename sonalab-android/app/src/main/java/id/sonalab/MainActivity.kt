@@ -413,6 +413,9 @@ class MainActivity : Activity() {
             LangkahTur("ukur", "jarak", "Ukur jaraknya",
                 "Letakkan HP berhadapan dan sama tinggi. Ukur jarak dari speaker HP 1 ke speaker tiap HP pemancar dengan meteran, lalu isi di sini dalam meter.",
                 g("pointUp")),
+            LangkahTur("ukur", "alur", "Pengirim dan penerima",
+                "Tiap HP bergantian menjadi pengirim, sementara HP lain menjadi penerima. Waktu dari semua tahap dijumlahkan, sehingga selisih jam antar-HP saling menghapus.",
+                g("explain")),
             LangkahTur("ukur", "variasi", "Coba variasi bunyi",
                 "Di HP 1 kamu bisa mengubah frekuensi, kenyaringan, dan durasi bunyi. Ubah satu hal tiap seri, lalu bandingkan kecepatan bunyinya di layar Hasil.",
                 g("think", "thinking", "nod")),
@@ -1103,6 +1106,9 @@ class MainActivity : Activity() {
         }
         kol.addView(kartuJarak, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
+        // alur pengirim -> penerima
+        kol.addView(kartuAlur(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+
         // variasi bunyi
         kol.addView(kartuVariasi(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
@@ -1181,6 +1187,49 @@ class MainActivity : Activity() {
         })
         setProgres(if (sedangUkur) progresSekarang() else if (statusUkur.startsWith("Tercatat")) 1f else 0f)
         return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+    }
+
+    private val barisTahap = ArrayList<TextView>()
+
+    /** Slot yang ikut putaran berikutnya (atau yang sedang berjalan). */
+    private fun slotsUntukAlur(): List<Int> = when {
+        sedangUkur -> slotsAktif
+        peran == 1 -> listOf(0) + (bt?.daftar()?.map { it.first }?.takeIf { it.isNotEmpty() } ?: listOf(1))
+        peran == 2 && slotSaya > 0 -> listOf(0, slotSaya)
+        else -> listOf(0, 1)
+    }
+
+    /** Kartu "Alur pengukuran": tiap HP bergiliran menjadi pengirim, HP lain menjadi penerima. */
+    private fun kartuAlur(): View {
+        barisTahap.clear()
+        val k = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = kaca()
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            tag = "sorot:alur"
+        }
+        k.addView(tv("Alur pengukuran", 15f, true))
+        k.addView(tv("Tiap HP bergantian menjadi pengirim; HP lain menjadi penerima. Waktu dari semua tahap dijumlahkan sehingga selisih jam antar-HP saling menghapus.",
+            12.5f, warna = TEKS_REDUP).apply { setPadding(0, dp(4), 0, dp(6)); setLineSpacing(0f, 1.15f) })
+        Tahap.daftar(slotsUntukAlur()).forEach { teks ->
+            val t = tv(teks, 13.5f).apply { setPadding(dp(10), dp(7), dp(10), dp(7)) }
+            barisTahap.add(t)
+            k.addView(t, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        }
+        sorotTahap(-1)
+        return k
+    }
+
+    private fun sorotTahap(aktif: Int) {
+        barisTahap.forEachIndexed { i, t ->
+            val nyala = i == aktif
+            t.background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(if (nyala) AKSEN else 0x0DFFFFFF)
+            }
+            t.setTextColor(if (nyala) TEKS else if (aktif > i) 0xFFB9BAC0.toInt() else TEKS)
+            t.typeface = if (nyala) FONT_TEBAL else FONT_BIASA
+        }
     }
 
     /** Kartu pilihan variasi bunyi (frekuensi, kenyaringan, durasi). Hanya bisa diubah di HP 1. */
@@ -1267,6 +1316,7 @@ class MainActivity : Activity() {
     /** Ikon tombol tengah, animasi perangkat, dan progres mengikuti status pengukuran. */
     private fun segarkanKontrol() {
         perangkatView?.aktif = sedangUkur
+        if (!sedangUkur) sorotTahap(-1)
         ikonMulai?.setImageResource(if (sedangUkur) R.drawable.ic_stop else R.drawable.ic_play)
         if (!sedangUkur) setProgres(if (statusUkur.startsWith("Tercatat")) 1f else 0f)
     }
@@ -1324,7 +1374,7 @@ class MainActivity : Activity() {
         jarakAktif = jarak
         hasilSaya = null
         hasilMitra.clear(); gagalMitra.clear()
-        if (layar != "ukur") tampil("ukur")
+        tampil("ukur") // bangun ulang agar kartu Alur memuat semua HP yang ikut putaran ini
 
         for (i in 0 until HITUNG_MUNDUR_S) {
             main.postDelayed({ if (sedangUkur) setStatusUkur("Bersiap... ${HITUNG_MUNDUR_S - i}") }, i * 1000L)
@@ -1378,8 +1428,10 @@ class MainActivity : Activity() {
         val tik = object : Runnable {
             override fun run() {
                 if (!sedangUkur) return
-                val sisa = DURASI_REKAM_S - (System.currentTimeMillis() - mulaiMs) / 1000.0
-                setStatusUkur("Merekam... %.0f dtk".format(maxOf(sisa, 0.0)))
+                val t = (System.currentTimeMillis() - mulaiMs) / 1000.0
+                val sisa = DURASI_REKAM_S - t
+                setStatusUkur(Tahap.statusSaatIni(slots, t) + " · %.0f dtk".format(maxOf(sisa, 0.0)))
+                sorotTahap(Tahap.indeksSaatIni(slots, t))
                 main.postDelayed(this, 250)
             }
         }

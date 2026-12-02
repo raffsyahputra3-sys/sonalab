@@ -131,6 +131,8 @@ Kedua HP tidak berbagi jam, sehingga waktu tempuh tidak bisa diukur sebagai "wak
    dt = selang A + selang B = 2D / v
    ```
 
+Dengan kata lain, **ada pengirim dan penerima, tetapi perannya bergantian**. Pada tahap 1, HP A mengirim dan HP B menerima. Pada tahap 2, HP B mengirim dan HP A menerima. Prinsip pengirim sekaligus penerima (*transceiver*) ini juga dipakai pada sonar dan radar. Layar Ukur menampilkan tahap-tahap ini dan menyorot tahap yang sedang berjalan.
+
 `T`, selisih jam, dan latensi speaker/mic **saling meniadakan**. Bluetooth hanya dipakai untuk memulai pengukuran bersamaan dan bertukar angka selang, bukan untuk mengukur waktu.
 
 ### Lebih dari satu HP pemancar
@@ -229,7 +231,7 @@ Hasil uji pencocokan: set uji terpisah (pertanyaan yang tidak dipakai untuk meny
 
 ### Tur terpandu
 
-Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 14 langkah: suhu, HP 1 dan HP pemancar, sambungan Bluetooth, jarak, variasi bunyi, tombol Mulai, pengulangan jarak, hasil dan grafik, laporan, dan cara bertanya. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
+Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 15 langkah: suhu, HP 1 dan HP pemancar, sambungan Bluetooth, jarak, alur pengirim dan penerima, variasi bunyi, tombol Mulai, pengulangan jarak, hasil dan grafik, laporan, dan cara bertanya. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
 
 ### Menyusun laporan praktikum
 

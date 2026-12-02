@@ -94,6 +94,7 @@ object KnowledgeBase {
         "lap_word" to Meta("Laporan", "Memindahkan laporan ke Word", listOf(LAPORAN), listOf("lap_premium")),
         "lap_premium" to Meta("Laporan", "Ekspor Word dengan AI (premium)", listOf(LAPORAN), listOf("lap_word")),
         "tur" to Meta("Memulai", "Ulangi tur pengenalan aplikasi", listOf(Aksi("Mulai tur", "aksi:tur"))),
+        "pengirim_penerima" to Meta("Konsep", "Mana pengirim dan penerimanya?", listOf(UKUR), listOf("cara_kerja", "banyak_hp")),
         "banyak_hp" to Meta("Bluetooth", "Memakai lebih dari dua HP", listOf(SIAPKAN, UKUR), listOf("pair", "hp1_hp2")),
         "variasi" to Meta("Konsep", "Variasi frekuensi & kenyaringan", listOf(UKUR, HASIL), listOf("kecepatan_bunyi", "chirp")),
 
@@ -547,6 +548,16 @@ object KnowledgeBase {
             listOf("laporan pakai ai", "premium itu apa", "ekspor word ai", "laporan otomatis ai", "bayar laporan", "file docx"),
             "Ekspor Word dengan AI (premium, Rp5.000 per laporan) sedang disiapkan. Nanti AI merapikan bahasa laporan dari data dan " +
                 "tulisanmu, lalu menyusunnya menjadi file Word. Sementara itu, laporan lengkap bisa disalin gratis dari menu Laporan."
+        ),
+
+        Entri(
+            "pengirim_penerima",
+            listOf("mana pengirim dan penerima", "hp mana yang mengirim", "hp mana yang menerima", "pengirim penerima bunyi",
+                "kenapa dua hp sama sama bunyi", "kenapa tidak satu pengirim satu penerima"),
+            "Ada pengirim dan penerima, tetapi perannya bergantian. Tahap 1: HP 1 mengirim, HP 2 menerima. Tahap 2: HP 2 mengirim, " +
+                "HP 1 menerima. Kalau hanya satu arah, penerima tidak tahu kapan bunyi dikirim karena jam kedua HP tidak sama. Dengan " +
+                "bertukar peran, selisih jam muncul sekali plus dan sekali minus, sehingga hilang saat dijumlahkan: selang A + selang B = 2D/v. " +
+                "Sonar dan radar juga bekerja sebagai pengirim sekaligus penerima (transceiver)."
         ),
 
         Entri(

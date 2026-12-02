@@ -74,11 +74,14 @@ object Laporan {
                 "v = s / t\n\n" +
                 "Di udara, cepat rambat bunyi bergantung pada suhu. Untuk udara kering berlaku pendekatan:\n\n" +
                 "v = 331,3 × √(1 + T / 273,15) m/s, dengan T suhu dalam °C.\n\n" +
-                "Percobaan ini memakai metode waktu tempuh dua arah (BeepBeep). HP A dan HP B masing-masing memancarkan bunyi chirp " +
-                "dan merekam kedua bunyi. Tiap HP mengukur selang antara bunyinya sendiri dan bunyi HP lain. Jumlah kedua selang " +
-                "memenuhi:\n\n" +
+                "Percobaan ini memakai metode waktu tempuh dua arah (BeepBeep) dengan pengirim dan penerima yang bergantian. " +
+                "Pada tahap 1, HP A menjadi pengirim dan HP B menjadi penerima; pada tahap 2 perannya ditukar. Masing-masing HP " +
+                "mengukur, dengan jamnya sendiri, selang antara bunyi yang ia kirim dan bunyi yang ia terima:\n\n" +
+                "Δt_A = T + D/v  dan  Δt_B = D/v − T\n\n" +
+                "dengan T selisih waktu pengiriman kedua HP yang tidak diketahui (termasuk perbedaan jam). Jumlah keduanya:\n\n" +
                 "Δt = Δt_A + Δt_B = 2D / v\n\n" +
-                "sehingga perbedaan jam dan jeda internal kedua HP saling meniadakan. Bila Δt diukur pada beberapa jarak D, grafik " +
+                "sehingga perbedaan jam dan jeda internal kedua HP saling meniadakan. Prinsip pengirim sekaligus penerima " +
+                "(transceiver) ini juga dipakai pada sonar dan radar. Bila Δt diukur pada beberapa jarak D, grafik " +
                 "Δt terhadap D berupa garis lurus Δt = a + bD dengan gradien b = 2/v. Jadi v = 2/b, atau v = 2000/b bila b dalam ms/m. " +
                 "Intersep a menampung selisih jarak antara speaker dan mikrofon pada kedua HP.",
         ),
@@ -102,7 +105,8 @@ object Laporan {
                 "3. Memilih satu ponsel sebagai HP 1 dan ponsel lain sebagai HP 2, lalu menyambungkan keduanya.\n" +
                 "4. Meletakkan kedua ponsel berhadapan pada ketinggian yang sama.\n" +
                 "5. Mengukur jarak antara speaker kedua ponsel dengan meteran, lalu mengisinya di HP 1.\n" +
-                "6. Menekan Mulai di HP 1 dan menjaga ruangan tetap hening selama pengukuran.\n" +
+                "6. Menekan Mulai di HP 1 dan menjaga ruangan tetap hening. HP 1 mengirim bunyi lebih dulu sementara HP lain " +
+                "menerima, lalu peran bertukar secara otomatis sampai setiap HP pernah menjadi pengirim.\n" +
                 "7. Mengulangi langkah 5 dan 6 pada 4 sampai 6 jarak berbeda (bila memakai lebih dari satu HP pemancar, " +
                 "tiap HP diletakkan pada jarak berbeda sehingga satu kali ukur menghasilkan beberapa titik).\n" +
                 "8. Mencatat data dan hasil analisis dari layar Hasil.",
