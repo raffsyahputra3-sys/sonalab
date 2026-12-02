@@ -94,6 +94,8 @@ object KnowledgeBase {
         "lap_word" to Meta("Laporan", "Memindahkan laporan ke Word", listOf(LAPORAN), listOf("lap_premium")),
         "lap_premium" to Meta("Laporan", "Ekspor Word dengan AI (premium)", listOf(LAPORAN), listOf("lap_word")),
         "tur" to Meta("Memulai", "Ulangi tur pengenalan aplikasi", listOf(Aksi("Mulai tur", "aksi:tur"))),
+        "desibel" to Meta("Konsep", "Mengukur desibel (dB)", listOf(Aksi("Buka Pengukur desibel", "layar:desibel")), listOf("variasi", "keselamatan")),
+        "suara_gelo" to Meta("Lainnya", "Mengubah suara Kak Gelo", listOf(Aksi("Buka Kak Gelo", "layar:tutor"))),
         "materi" to Meta("Konsep", "Belajar materi gelombang bunyi", listOf(Aksi("Buka Materi", "layar:materi")), listOf("kecepatan_bunyi", "rumus_v")),
         "pengirim_penerima" to Meta("Konsep", "Mana pengirim dan penerimanya?", listOf(UKUR), listOf("cara_kerja", "banyak_hp")),
         "banyak_hp" to Meta("Bluetooth", "Memakai lebih dari dua HP", listOf(SIAPKAN, UKUR), listOf("pair", "hp1_hp2")),
@@ -549,6 +551,22 @@ object KnowledgeBase {
             listOf("laporan pakai ai", "premium itu apa", "ekspor word ai", "laporan otomatis ai", "bayar laporan", "file docx"),
             "Ekspor Word dengan AI (premium, Rp5.000 per laporan) sedang disiapkan. Nanti AI merapikan bahasa laporan dari data dan " +
                 "tulisanmu, lalu menyusunnya menjadi file Word. Sementara itu, laporan lengkap bisa disalin gratis dari menu Laporan."
+        ),
+
+        Entri(
+            "desibel",
+            listOf("berapa desibel", "ukur desibel", "amplitudo dalam db", "seberapa keras bunyinya", "taraf intensitas", "alat ukur kebisingan"),
+            "Buka Materi → Alat → Pengukur desibel. Angka dB bergerak langsung dari mikrofon, lengkap dengan min, rata-rata, maks, dan " +
+                "pembanding (bisikan sekitar 30 dB, percakapan 60 dB). Rumusnya β = 10 log(I/I₀). Mikrofon HP belum dikalibrasi, jadi angkanya " +
+                "perkiraan; ada pengaturan kalibrasi bila kamu punya sound level meter. Kenyaringan chirp juga ditulis dalam dB: 30% ≈ −10 dB, " +
+                "60% ≈ −4 dB, 90% ≈ −1 dB dari skala penuh."
+        ),
+
+        Entri(
+            "suara_gelo",
+            listOf("ganti suara kak gelo", "ubah suara tutor", "suaranya terlalu cepat", "suara kak gelo aneh", "atur suara"),
+            "Di layar Kak Gelo, ketuk \"⚙ Atur suara\". Kamu bisa memilih gaya (bawaan, berat & tenang, ceria, pelan & jelas), mengatur nada dan " +
+                "kecepatan, serta memilih suara bahasa Indonesia yang terpasang di HP. Suara meniru orang sungguhan tidak tersedia."
         ),
 
         Entri(

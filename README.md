@@ -38,6 +38,10 @@ Aplikasi ini juga memandu siswa lewat alur ilmiah (siapkan, ukur, analisis, band
     <td align="center"><img src="docs/screenshots/7-bab-metode.png" width="180" alt="Bab Pengirim dan Penerima"><br><sub><b>Bab 3</b><br>diagram pengirim–penerima bergantian</sub></td>
     <td align="center"><img src="docs/screenshots/9-kuis.png" width="180" alt="Kuis"><br><sub><b>Kuis</b><br>umpan balik langsung + pembahasan</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/10-desibel.png" width="180" alt="Pengukur desibel"><br><sub><b>Pengukur desibel</b><br>dB langsung dari mikrofon, min/rata-rata/maks</sub></td>
+    <td></td>
+  </tr>
 </table>
 
 > Gambar di atas adalah **pratinjau tampilan** yang dirender dari desain aplikasi (warna, ukuran, dan teks sama dengan kode), bukan tangkapan layar dari HP. Angka di layar Ukur dan Hasil adalah **contoh**, bukan hasil pengukuran. Di HP, ukuran huruf mengikuti setelan perangkat sehingga tata letak bisa sedikit berbeda.
@@ -264,6 +268,20 @@ Modul **Gelombang Bunyi dan Cepat Rambatnya** berisi 5 tujuan pembelajaran dan 6
 
 Navigasi bawah mengikuti alur belajar: **Materi → Praktikum → Hasil → Laporan**. Kak Gelo bisa dipanggil dari layar mana pun lewat tombol oranye melayang.
 
+### Pengukur desibel (Materi → Alat)
+
+- Meter setengah lingkaran 0–120 dB yang bergerak langsung dari mikrofon (blok 100 ms, RMS → dBFS → perkiraan dB SPL). Warnanya hijau di bawah 70 dB, oranye untuk 70–85 dB, dan merah di atas 85 dB. Ada penanda nilai maksimum, serta angka min, rata-rata, dan maks.
+- Rumus **β = 10 log(I/I₀)** disertai intensitas saat ini dalam W/m², dan tabel pembanding (bisikan, percakapan, lalu lintas, ambang nyeri) yang menyorot baris terdekat.
+- **Uji kenyaringan chirp**: bunyikan chirp 30/60/90% dan lihat lonjakannya di meter. Kenyaringan chirp juga ditulis dalam dB (−10,5 / −4,4 / −0,9 dB dari skala penuh), termasuk di pilihan Variasi bunyi.
+- **Kalibrasi**: mikrofon HP tidak dikalibrasi pabrik, jadi angka dB adalah **perkiraan** (koreksi bawaan +105 dB terhadap dBFS). Bila punya sound level meter, koreksi bisa digeser ±1 dB sampai angkanya cocok.
+- Mikrofon hanya menyala di layar ini dan otomatis berhenti saat pindah layar atau app ditinggalkan.
+
+Materi Bab 1 juga ditambah taraf intensitas: persamaan, tabel contoh, dan contoh soal (60 dB → I = 10⁻⁶ W/m²).
+
+### Suara Kak Gelo
+
+Di layar Kak Gelo, tombol **⚙ Atur suara** membuka pilihan gaya (bawaan, berat & tenang, ceria, pelan & jelas), penggeser nada dan kecepatan (0,5–2×), serta pilihan suara bahasa Indonesia yang terpasang di HP. Semuanya bekerja offline. Suara yang meniru orang sungguhan sengaja tidak disediakan.
+
 ### Praktikum per peran
 
 Di tab **Praktikum**, tiap HP memilih peran, lalu masuk ke halaman sendiri yang berisi langkah bernomor. Langkah yang sudah beres otomatis tercentang hijau, dan langkah berikutnya terbuka sendiri.
@@ -354,6 +372,9 @@ SONA LAB/
 │       │   ├── Bt.kt              tautan Bluetooth Classic (RFCOMM)
 │       │   ├── GrafikView.kt      grafik dt terhadap D + garis regresi
 │       │   ├── AlurPraktikum.kt   langkah bernomor per peran (Pengirim/Penerima), saran jarak
+│       │   ├── Desibel.kt         RMS -> dBFS -> perkiraan dB SPL, taraf intensitas, rujukan
+│       │   ├── MeterView.kt       meter desibel setengah lingkaran
+│       │   ├── Gaya.kt            dialog & bilah progres bertema SonaLab
 │       │   ├── Materi.kt          modul pembelajaran: 6 bab, persamaan, contoh soal, kuis
 │       │   ├── IlustrasiView.kt   ilustrasi bergerak (rapatan-regangan, tahap pengirim-penerima)
 │       │   ├── Percobaan.kt       titik data + variasi, protokol pesan Bluetooth, perbandingan variasi
@@ -368,6 +389,7 @@ SONA LAB/
 │           ├── MultiHpTest.kt     simulasi 4 HP + 36 kombinasi variasi bunyi, protokol, penyimpanan
 │           ├── MateriTest.kt      struktur modul, kunci kuis diperiksa ulang dengan rumus
 │           ├── AlurPraktikumTest.kt  urutan langkah per peran, input jarak, saran jarak
+│           ├── DesibelTest.kt     sinus skala penuh = −3 dBFS, kenyaringan chirp, β ↔ I
 │           ├── LaporanTest.kt     hitungan, pemeriksa, penyusun Markdown/HTML laporan
 │           ├── RangingTest.kt     simulasi galat (drift jam, offset, pantulan)
 │           └── TutorTest.kt       akurasi pencocokan, penolakan di luar topik

@@ -337,13 +337,19 @@ class MainActivity : Activity() {
         pembaru.lanjutkanSetelahIzin()
         // kembali dari Pengaturan Bluetooth / pairing: segarkan centang langkah
         if (::konten.isInitialized && layar == "praktikum" && !sedangUkur && turIdx < 0) { simpanMasukan(); tampil("praktikum") }
+        if (::konten.isInitialized && layar == "desibel") tampil("desibel") // meter berhenti saat app ditinggal
+    }
+
+    override fun onPause() {
+        super.onPause()
+        meterJalan = false // jangan biarkan mikrofon menyala di latar belakang
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (turIdx >= 0) { selesaiTur(); return }
         if (layar == "pratinjau") { tampil("laporan"); return }
-        if (layar == "bab" || layar == "kuis") { tampil("materi"); return }
+        if (layar == "bab" || layar == "kuis" || layar == "desibel") { tampil("materi"); return }
         @Suppress("DEPRECATION")
         super.onBackPressed()
     }
@@ -571,6 +577,7 @@ class MainActivity : Activity() {
             if (st == TextToSpeech.SUCCESS) {
                 val r = tts?.setLanguage(Locale("id", "ID")) ?: TextToSpeech.LANG_NOT_SUPPORTED
                 ttsSiap = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
+                terapkanSuara() // nada, kecepatan, dan pilihan suara dari pengaturan Kak Gelo
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(id: String?) { main.post { jsBicara("Avatar.talkStart()") } }
                     override fun onDone(id: String?) { main.post { jsBicara("Avatar.talkStop()") } }
@@ -619,6 +626,7 @@ class MainActivity : Activity() {
     private fun tampil(idMinta: String) {
         // "siapkan" & "ukur" (nama lama, masih dipakai tombol aksi tutor/materi) -> layar Praktikum
         val id = if (idMinta == "siapkan" || idMinta == "ukur") "praktikum" else idMinta
+        if (id != "desibel") meterJalan = false // mikrofon meter hanya hidup di layar Desibel
         layar = id
         statusTv = null
         tutorTanya = null
@@ -641,6 +649,7 @@ class MainActivity : Activity() {
                 "materi" -> layarMateri()
                 "bab" -> layarBab()
                 "kuis" -> layarKuis()
+                "desibel" -> layarDesibel()
                 "sambutan" -> layarSambutan()
                 else -> layarMateri()
             }
@@ -665,7 +674,7 @@ class MainActivity : Activity() {
             Triple("hasil", "Hasil", R.drawable.ic_chart),
             Triple("laporan", "Laporan", R.drawable.ic_doc),
         ).forEach { (k, label, res) ->
-            val aktif = k == id || (id == "pratinjau" && k == "laporan") || ((id == "bab" || id == "kuis") && k == "materi")
+            val aktif = k == id || (id == "pratinjau" && k == "laporan") || ((id == "bab" || id == "kuis" || id == "desibel") && k == "materi")
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -1501,7 +1510,9 @@ class MainActivity : Activity() {
         barisPilihan("Frekuensi", Ranging.Bunyi.PILIHAN_FREK.map { (a, b) ->
             val x = bunyi.copy(f0 = a, f1 = b); x.labelFrek to x
         })
-        barisPilihan("Kenyaringan", Ranging.Bunyi.PILIHAN_PERSEN.map { p -> "$p%" to bunyi.copy(persen = p) })
+        barisPilihan("Kenyaringan", Ranging.Bunyi.PILIHAN_PERSEN.map { p ->
+            "$p% · ${Laporan.f(Desibel.persenKeDb(p), 1)} dB" to bunyi.copy(persen = p)
+        })
         barisPilihan("Durasi", Ranging.Bunyi.PILIHAN_DUR.map { d -> "%.0f ms".format(d) to bunyi.copy(durMs = d) })
         return kartu
     }
@@ -1935,10 +1946,15 @@ class MainActivity : Activity() {
                 addView(tv("SONALAB \u00B7 TUTOR", 12f, true, TEKS_REDUP))
                 addView(tv("Kak Gelo", 30f, true))
                 addView(tv("Asisten gelombang bunyi, offline", 13f, warna = TEKS_REDUP).apply { setPadding(0, 0, 0, dp(8)) })
-                addView(baris(
-                    tombolSuara, spasi(8),
-                    pil("▶ Ulangi tur", false) { mulaiTur() },
-                ))
+                addView(HorizontalScrollView(this@MainActivity).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(baris(
+                        tombolSuara, spasi(8),
+                        pil("⚙ Atur suara", false) { dialogSuara() },
+                        spasi(8),
+                        pil("▶ Ulangi tur", false) { mulaiTur() },
+                    ))
+                })
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         kol.addView(kepala, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
@@ -2065,6 +2081,263 @@ class MainActivity : Activity() {
         return kol
     }
 
+    // ---------- Alat: Pengukur desibel ----------
+    @Volatile private var meterJalan = false
+    private var meterView: MeterView? = null
+    private var dbHalus = 0.0
+    private var dbMin = Double.MAX_VALUE
+    private var dbMaks = 0.0
+    private var dbJumlah = 0.0
+    private var dbN = 0
+    private var teksMinMaks: TextView? = null
+    private var teksIntensitas: TextView? = null
+    private val barisRujukan = ArrayList<TextView>()
+
+    private fun kalibrasiDb() = spL().getFloat("db_kalibrasi", Desibel.KALIBRASI_BAWAAN.toFloat()).toDouble()
+
+    private fun layarDesibel(): View {
+        suhuEt = null; jarakEts.clear(); barisRujukan.clear()
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(80))
+        }
+        kol.addView(baris(pil("‹ Materi", false) { tampil("materi") }, spasi(berat = 1f), tv("ALAT", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.12f }))
+        kol.addView(tv("Desibel", 30f, tipis = true).apply { setPadding(0, dp(10), 0, 0) })
+        kol.addView(tv("Taraf intensitas bunyi di sekitarmu, diukur dengan mikrofon HP.", 13.5f, warna = TEKS_REDUP).apply { setPadding(0, dp(2), 0, dp(12)) })
+
+        val mv = MeterView(this).apply {
+            db = dbHalus; maks = dbMaks; aktif = meterJalan
+            keterangan = if (meterJalan) Desibel.RUJUKAN[Desibel.indeksRujukan(dbHalus)].contoh else "Ketuk Mulai untuk mengukur"
+        }
+        meterView = mv
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = kaca(radius = 28)
+            setPadding(dp(12), dp(16), dp(12), dp(16))
+            addView(mv, LinearLayout.LayoutParams(-1, dp(250)))
+            val mm = tv("", 13.5f, warna = TEKS_REDUP).apply { gravity = Gravity.CENTER }
+            teksMinMaks = mm
+            addView(mm, LinearLayout.LayoutParams(-1, -2))
+            addView(baris(
+                spasi(berat = 1f),
+                pil(if (meterJalan) "❚❚  Jeda" else "▶  Mulai", true) { if (meterJalan) hentikanMeter() else mulaiMeter() },
+                spasi(10),
+                pil("Ulang", false) { dbMin = Double.MAX_VALUE; dbMaks = 0.0; dbJumlah = 0.0; dbN = 0; perbaruiMeter() },
+                spasi(berat = 1f),
+            ).apply { setPadding(0, dp(14), 0, 0) })
+            tag = "sorot:meter_db"
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+
+        // rumus + intensitas saat ini
+        kol.addView(blokView(Materi.Blok.Persamaan("β = 10 · log(I / I₀)", "Taraf intensitas bunyi",
+            listOf("β" to "taraf intensitas (dB)", "I" to "intensitas bunyi (W/m²)", "I₀" to "10⁻¹² W/m², ambang pendengaran"))))
+        val ti = tv("", 13.5f, warna = TEKS_REDUP).apply { setPadding(dp(4), 0, dp(4), dp(14)); setLineSpacing(0f, 1.2f) }
+        teksIntensitas = ti
+        kol.addView(ti)
+
+        // tabel rujukan
+        val tabel = kartu(tv("Pembanding", 15f, true))
+        Desibel.RUJUKAN.forEach { r ->
+            val t = tv("${r.db} dB   ·   ${r.contoh}", 14f).apply { setPadding(dp(10), dp(7), dp(10), dp(7)) }
+            barisRujukan.add(t)
+            tabel.addView(t, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        }
+        tabel.addView(tv("Di atas 85 dB dalam waktu lama bisa merusak pendengaran.", 12.5f, warna = AKSEN_LEMBUT).apply { setPadding(0, dp(8), 0, 0) })
+        kol.addView(tabel)
+
+        // uji kenyaringan chirp
+        val uji = kartu(
+            tv("Uji kenyaringan chirp", 15f, true),
+            tv("Bunyikan chirp SonaLab lalu lihat lonjakan di meter. Kenyaringan dihitung dari amplitudo: dB = 20 · log(A / A_penuh).",
+                12.5f, warna = TEKS_REDUP).apply { setPadding(0, dp(4), 0, dp(10)); setLineSpacing(0f, 1.2f) },
+        )
+        uji.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            Ranging.Bunyi.PILIHAN_PERSEN.forEach { p ->
+                addView(pil("$p% · ${Laporan.f(Desibel.persenKeDb(p), 1)} dB", false) {
+                    if (!meterJalan) mulaiMeter()
+                    main.postDelayed({ if (!sedangUkur) bunyikanChirp(bunyi.copy(persen = p)) }, 300)
+                }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
+            }
+        }.let { r -> HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(r) } })
+        kol.addView(uji)
+
+        // kalibrasi
+        val nilaiKal = tv("", 15f, true)
+        fun tulisKal() { nilaiKal.text = "Koreksi: +%.0f dB".format(kalibrasiDb()) }
+        tulisKal()
+        fun ubahKal(dd: Double) { spL().edit().putFloat("db_kalibrasi", (kalibrasiDb() + dd).toFloat()).apply(); tulisKal(); perbaruiMeter() }
+        kol.addView(lipatan("Kalibrasi (opsional)", kolom(
+            tv("Mikrofon tiap HP berbeda, jadi angka di atas adalah perkiraan. Bila punya sound level meter atau aplikasi yang sudah dikalibrasi, " +
+                "ukur bunyi yang sama lalu geser koreksi sampai angkanya sama.", 13f, warna = TEKS_REDUP).apply { setLineSpacing(0f, 1.2f) },
+            baris(nilaiKal.also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                tombolGeser("−") { ubahKal(-1.0) }, spasi(6), tombolGeser("+") { ubahKal(1.0) }).apply { setPadding(0, dp(10), 0, 0) },
+            pil("Kembalikan bawaan", false) { spL().edit().remove("db_kalibrasi").apply(); tulisKal(); perbaruiMeter() }
+                .also { it.layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) } },
+        ).apply { setPadding(dp(4), 0, dp(4), dp(8)) }))
+
+        perbaruiMeter()
+        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+    }
+
+    private fun perbaruiMeter() {
+        val mv = meterView ?: return
+        mv.aktif = meterJalan || dbN > 0
+        mv.db = dbHalus
+        mv.maks = dbMaks
+        mv.keterangan = if (mv.aktif) Desibel.RUJUKAN[Desibel.indeksRujukan(dbHalus)].contoh else "Ketuk Mulai untuk mengukur"
+        teksMinMaks?.text = if (dbN > 0) "min %.0f  ·  rata-rata %.0f  ·  maks %.0f dB".format(dbMin, dbJumlah / dbN, dbMaks) else "Pastikan mikrofon tidak tertutup jari."
+        teksIntensitas?.text = if (dbN > 0) "Saat ini ≈ %.0f dB, artinya I ≈ %s W/m² (%s kali ambang pendengaran).".format(
+            dbHalus, String.format(Locale.US, "%.1e", Desibel.intensitas(dbHalus)).replace("e", " × 10^"),
+            String.format(Locale("id", "ID"), "%,.0f", Desibel.intensitas(dbHalus) / Desibel.I0),
+        ) else "Contoh: percakapan 60 dB berarti I = 10⁻⁶ W/m², sejuta kali ambang pendengaran."
+        val aktifIdx = if (dbN > 0) Desibel.indeksRujukan(dbHalus) else -1
+        barisRujukan.forEachIndexed { i, t ->
+            t.background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(if (i == aktifIdx) 0x33FF5A1F else 0x00000000) }
+            t.setTextColor(if (i == aktifIdx) TEKS else 0xFFC9CACF.toInt())
+            t.typeface = if (i == aktifIdx) FONT_TEBAL else FONT_BIASA
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun mulaiMeter() {
+        if (sedangUkur) { Toast.makeText(this, "Tunggu pengukuran selesai dulu.", Toast.LENGTH_SHORT).show(); return }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            tugasIzin = { mulaiMeter() }
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 7)
+            return
+        }
+        if (meterJalan) return
+        meterJalan = true
+        tampil("desibel")
+        val sr = 48000
+        val blok = sr / 10 // 100 ms
+        Thread {
+            val minBuf = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            var rec = AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf * 2, blok * 4))
+            if (rec.state != AudioRecord.STATE_INITIALIZED) {
+                rec.release()
+                rec = AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf * 2, blok * 4))
+            }
+            if (rec.state != AudioRecord.STATE_INITIALIZED) {
+                rec.release(); meterJalan = false
+                main.post { Toast.makeText(this, "Mikrofon tidak bisa dibuka.", Toast.LENGTH_LONG).show(); if (layar == "desibel") tampil("desibel") }
+                return@Thread
+            }
+            val buf = ShortArray(blok)
+            rec.startRecording()
+            var lewati = 3 // buang blok awal (lonjakan saat mikrofon menyala)
+            while (meterJalan && !sedangUkur) {
+                val n = rec.read(buf, 0, blok)
+                if (n <= 0) break
+                if (lewati-- > 0) continue
+                val db = Desibel.spl(Desibel.dbfs(Desibel.rms(buf, n)), kalibrasiDb())
+                main.post {
+                    if (!meterJalan) return@post
+                    dbHalus = if (dbN == 0) db else Desibel.halus(dbHalus, db)
+                    dbMin = minOf(dbMin, db); dbMaks = maxOf(dbMaks, db); dbJumlah += db; dbN++
+                    if (layar == "desibel") perbaruiMeter()
+                }
+            }
+            try { rec.stop() } catch (_: Exception) {}
+            rec.release()
+            meterJalan = false
+        }.start()
+    }
+
+    private fun hentikanMeter() {
+        meterJalan = false
+        if (layar == "desibel") main.postDelayed({ if (layar == "desibel") tampil("desibel") }, 150)
+    }
+
+    // ---------- Pengaturan suara Kak Gelo (nada, kecepatan, pilihan suara HP) ----------
+    private fun terapkanSuara() {
+        val t = tts ?: return
+        t.setPitch(spL().getFloat("tts_nada", 1.0f))
+        t.setSpeechRate(spL().getFloat("tts_laju", 1.0f))
+        val nama = spL().getString("tts_suara", null)
+        if (nama != null) try { t.voices?.firstOrNull { it.name == nama }?.let { t.voice = it } } catch (_: Exception) {}
+    }
+
+    private fun dialogSuara() {
+        siapkanTts()
+        val isi = kolom()
+        val presets = listOf(
+            Triple("Bawaan", 1.0f, 1.0f),
+            Triple("Berat & tenang", 0.8f, 0.9f),
+            Triple("Ceria", 1.2f, 1.05f),
+            Triple("Pelan & jelas", 1.0f, 0.8f),
+        )
+        val lblNada = tv("", 13f, warna = TEKS_REDUP)
+        val lblLaju = tv("", 13f, warna = TEKS_REDUP)
+        fun tulis() {
+            lblNada.text = "Nada: %.2f×".format(spL().getFloat("tts_nada", 1f))
+            lblLaju.text = "Kecepatan: %.2f×".format(spL().getFloat("tts_laju", 1f))
+        }
+        fun geser(kunci: String, label: TextView): android.widget.SeekBar = android.widget.SeekBar(this).apply {
+            max = 150 // 0,5x .. 2,0x
+            progress = ((spL().getFloat(kunci, 1f) - 0.5f) * 100).toInt().coerceIn(0, 150)
+            progressTintList = android.content.res.ColorStateList.valueOf(AKSEN)
+            thumbTintList = android.content.res.ColorStateList.valueOf(TEKS)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x55FFFFFF)
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar?, v: Int, dariUser: Boolean) {
+                    if (dariUser) { spL().edit().putFloat(kunci, 0.5f + v / 100f).apply(); tulis(); terapkanSuara() }
+                }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+            })
+        }
+        val sbNada = geser("tts_nada", lblNada)
+        val sbLaju = geser("tts_laju", lblLaju)
+        tulis()
+        isi.addView(tv("GAYA", 11f, true, TEKS_REDUP).apply { letterSpacing = 0.08f })
+        isi.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(6), 0, dp(6))
+                presets.forEach { (nama, nada, laju) ->
+                    addView(pil(nama, false) {
+                        spL().edit().putFloat("tts_nada", nada).putFloat("tts_laju", laju).apply()
+                        sbNada.progress = ((nada - 0.5f) * 100).toInt(); sbLaju.progress = ((laju - 0.5f) * 100).toInt()
+                        tulis(); terapkanSuara(); ucapkan("Halo, aku Kak Gelo.")
+                    }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
+                }
+            })
+        })
+        isi.addView(lblNada.apply { setPadding(0, dp(10), 0, 0) }); isi.addView(sbNada)
+        isi.addView(lblLaju.apply { setPadding(0, dp(6), 0, 0) }); isi.addView(sbLaju)
+        // pilihan suara bahasa Indonesia yang terpasang di HP
+        val suara = try { tts?.voices?.filter { it.locale.language == "in" || it.locale.language == "id" }?.sortedBy { it.name }.orEmpty() } catch (_: Exception) { emptyList() }
+        if (suara.size > 1) {
+            isi.addView(tv("SUARA DI HP INI", 11f, true, TEKS_REDUP).apply { letterSpacing = 0.08f; setPadding(0, dp(12), 0, dp(6)) })
+            isi.addView(HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    suara.forEachIndexed { i, v ->
+                        addView(pil("Suara ${i + 1}" + if (v.isNetworkConnectionRequired) " (online)" else "", false) {
+                            spL().edit().putString("tts_suara", v.name).apply(); terapkanSuara(); ucapkan("Halo, aku Kak Gelo.")
+                        }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
+                    }
+                })
+            })
+        } else if (ttsDicek && !ttsSiap) {
+            isi.addView(tv("Suara bahasa Indonesia belum terpasang. Pasang lewat Pengaturan > Bahasa > Text-to-speech.", 12.5f, warna = AKSEN_LEMBUT)
+                .apply { setPadding(0, dp(10), 0, 0) })
+        }
+        Gaya.dialog(this, "Suara Kak Gelo", "Atur gaya bicara Kak Gelo. Perubahan langsung dipakai.", listOf(
+            Gaya.Tombol("Coba suara", Gaya.Jenis.UTAMA, tutup = false) { terapkanSuara(); ucapkan("Halo! Aku Kak Gelo. Ayo kita ukur kecepatan bunyi bersama.") },
+            Gaya.Tombol("Kembalikan bawaan", Gaya.Jenis.BIASA) {
+                spL().edit().remove("tts_nada").remove("tts_laju").remove("tts_suara").apply()
+                tts?.setPitch(1f); tts?.setSpeechRate(1f)
+                try { tts?.defaultVoice?.let { tts?.voice = it } } catch (_: Exception) {}
+            },
+            Gaya.Tombol("Tutup", Gaya.Jenis.TEKS),
+        ), label = "PENGATURAN", isi = isi).show()
+    }
+
     // ---------- Modul pembelajaran (Materi, Bab, Kuis) ----------
     private var babAktif = 0
     private var kuisIdx = 0
@@ -2161,6 +2434,24 @@ class MainActivity : Activity() {
                 if (i == 0) tag = "sorot:materi_bab"
             }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
+
+        // alat: pengukur desibel
+        kol.addView(tv("ALAT", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.1f; setPadding(dp(4), dp(8), 0, dp(8)) })
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = kaca()
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            addView(kotakIkon(R.drawable.ic_volume, AKSEN))
+            addView(kolom(
+                tv("Pengukur desibel", 15.5f, true),
+                tv("Ukur taraf intensitas bunyi di sekitarmu (dB)", 12.5f, warna = TEKS_REDUP),
+            ).apply { setPadding(dp(12), 0, dp(8), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20))
+            isClickable = true
+            setOnClickListener { tampil("desibel") }
+            tag = "sorot:alat_db"
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         // kuis
         kol.addView(LinearLayout(this).apply {

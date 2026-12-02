@@ -34,7 +34,8 @@ object Gaya {
     /** jenis: UTAMA (pil oranye), BIASA (pil kaca), TEKS (tanpa latar). */
     enum class Jenis { UTAMA, BIASA, TEKS }
 
-    class Tombol(val label: String, val jenis: Jenis = Jenis.BIASA, val aksi: () -> Unit = {})
+    /** tutup = false: dialog tetap terbuka setelah tombol diketuk (mis. "Coba suara"). */
+    class Tombol(val label: String, val jenis: Jenis = Jenis.BIASA, val tutup: Boolean = true, val aksi: () -> Unit = {})
 
     private fun dp(ctx: Context, v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
 
@@ -51,7 +52,7 @@ object Gaya {
             Jenis.TEKS -> null
         }
         isClickable = true
-        setOnClickListener { tutup(); t.aksi() }
+        setOnClickListener { if (t.tutup) tutup(); t.aksi() }
     }
 
     /**

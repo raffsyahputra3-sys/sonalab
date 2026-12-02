@@ -19,7 +19,7 @@ class MateriTest {
         assertEquals(setOf("gelombang", "tahap"), jenis)
         // aksi info menuju layar yang ada
         Materi.BAB.flatMap { it.blok }.filterIsInstance<Materi.Blok.Info>().mapNotNull { it.aksiKode }.forEach {
-            assertTrue(it, it in setOf("layar:ukur", "layar:hasil", "layar:siapkan", "layar:laporan", "layar:materi"))
+            assertTrue(it, it in setOf("layar:ukur", "layar:hasil", "layar:siapkan", "layar:laporan", "layar:materi", "layar:desibel", "layar:praktikum"))
         }
     }
 

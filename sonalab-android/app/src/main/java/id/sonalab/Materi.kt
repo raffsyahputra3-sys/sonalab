@@ -64,6 +64,28 @@ object Materi {
                     "v = λ · f", "Hubungan cepat rambat, panjang gelombang, dan frekuensi",
                     listOf("v" to "cepat rambat (m/s)", "λ" to "panjang gelombang (m)", "f" to "frekuensi (Hz)"),
                 ),
+                Blok.Paragraf(
+                    "Kenyaringan bunyi diukur dengan taraf intensitas dalam desibel (dB). Skalanya logaritmik: setiap naik 10 dB, " +
+                        "intensitasnya 10 kali lipat. Bunyi 80 dB intensitasnya 100 kali bunyi 60 dB, bukan sekadar \"sedikit lebih keras\"."
+                ),
+                Blok.Persamaan(
+                    "β = 10 · log(I / I₀)", "Taraf intensitas bunyi",
+                    listOf("β" to "taraf intensitas (dB)", "I" to "intensitas bunyi (W/m²)", "I₀" to "10⁻¹² W/m² (ambang pendengaran)"),
+                ),
+                Blok.Tabel(
+                    listOf("Sumber bunyi", "Taraf intensitas"),
+                    Desibel.RUJUKAN.drop(1).map { listOf(it.contoh, "± ${it.db} dB") },
+                ),
+                Blok.Info(
+                    "Ukur sendiri",
+                    "Coba alat Pengukur desibel: ukur bisikan, percakapan, dan chirp SonaLab pada kenyaringan 30%, 60%, dan 90%. " +
+                        "Mikrofon HP belum dikalibrasi, jadi angkanya perkiraan, tetapi perbedaannya tetap bisa dibandingkan.",
+                    "Buka Pengukur desibel", "layar:desibel",
+                ),
+                Blok.Contoh(
+                    "Percakapan biasa bertaraf intensitas 60 dB. Berapa intensitasnya?",
+                    "60 = 10 · log(I / 10⁻¹²)  →  log(I / 10⁻¹²) = 6  →  I = 10⁶ × 10⁻¹² = 10⁻⁶ W/m².",
+                ),
                 Blok.Contoh(
                     "Chirp SonaLab dimulai dari nada 2 kHz. Jika cepat rambat bunyi ${f(v20, 1)} m/s, berapa panjang gelombangnya?",
                     "λ = v / f = ${f(v20, 1)} / 2000 = ${f(v20 / 2000, 3)} m ≈ ${f(v20 / 20, 1)} cm.",
