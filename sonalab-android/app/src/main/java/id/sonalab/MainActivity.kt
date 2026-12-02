@@ -341,6 +341,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (turIdx >= 0) { selesaiTur(); return }
         if (layar == "pratinjau") { tampil("laporan"); return }
+        if (layar == "bab" || layar == "kuis") { tampil("materi"); return }
         @Suppress("DEPRECATION")
         super.onBackPressed()
     }
@@ -398,6 +399,9 @@ class MainActivity : Activity() {
             LangkahTur("siapkan", null, "Halo, aku Kak Gelo!",
                 "Aku akan menemanimu dari menyiapkan HP sampai laporan praktikum selesai. Ikuti aku sebentar ya, kira-kira dua menit.",
                 "Avatar.enter(1);" + g("wave", "happy", "hop", 3.5)),
+            LangkahTur("materi", "materi_modul", "Belajar dulu di Materi",
+                "Di menu Materi ada enam bab singkat lengkap dengan persamaan, ilustrasi bergerak, contoh soal, dan kuis. Baca dulu supaya praktikummu lebih bermakna.",
+                g("pointUp", "happy", "nod")),
             LangkahTur("siapkan", "suhu", "Isi suhu ruangan",
                 "Kecepatan bunyi bergantung pada suhu udara. Isi suhu ruangan di sini. Angka ini dipakai untuk menghitung v teori sebagai pembanding.",
                 g("pointUp")),
@@ -438,7 +442,7 @@ class MainActivity : Activity() {
                 "Kalau semua bagian sudah lengkap, buka pratinjau lalu ketuk Salin, dan tempel di Word atau Google Docs.",
                 g("pointUp")),
             LangkahTur("tutor", "tanya", "Tanya aku kapan saja",
-                "Bingung di langkah mana pun? Ketik pertanyaanmu di sini atau ketuk topiknya. Tur ini bisa diulang dari layar Kak Gelo. Selamat praktikum!",
+                "Bingung di langkah mana pun? Ketuk tombol oranye di pojok kanan bawah untuk memanggilku, lalu ketik pertanyaanmu. Tur ini bisa diulang dari sini. Selamat praktikum!",
                 g("cheer", "happy", "hop", 3.0)),
         )
     }
@@ -649,20 +653,35 @@ class MainActivity : Activity() {
                 "tutor" -> layarTutor()
                 "laporan" -> layarLaporan()
                 "pratinjau" -> layarPratinjau()
+                "materi" -> layarMateri()
+                "bab" -> layarBab()
+                "kuis" -> layarKuis()
                 "sambutan" -> layarSambutan()
                 else -> layarSiapkan()
             }
         )
+        // Kak Gelo: tombol melayang di semua layar kecuali layar tutor itu sendiri
+        if (id != "tutor" && id != "sambutan" && id != "pratinjau") {
+            konten.addView(FrameLayout(this).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(AKSEN) }
+                elevation = dp(6).toFloat()
+                contentDescription = "Tanya Kak Gelo"
+                tag = "sorot:fab_gelo"
+                isClickable = true
+                setOnClickListener { simpanMasukan(); tampil("tutor") }
+                addView(ikon(R.drawable.ic_chat, TEKS, 24), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            }, FrameLayout.LayoutParams(dp(54), dp(54), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(18), dp(12)) })
+        }
         nav.visibility = if (id == "sambutan") View.GONE else View.VISIBLE
         nav.removeAllViews()
         listOf(
+            Triple("materi", "Materi", R.drawable.ic_book),
             Triple("siapkan", "Siapkan", R.drawable.ic_home),
             Triple("ukur", "Ukur", R.drawable.ic_wave),
             Triple("hasil", "Hasil", R.drawable.ic_chart),
             Triple("laporan", "Laporan", R.drawable.ic_doc),
-            Triple("tutor", "Kak Gelo", R.drawable.ic_chat),
         ).forEach { (k, label, res) ->
-            val aktif = k == id || (id == "pratinjau" && k == "laporan")
+            val aktif = k == id || (id == "pratinjau" && k == "laporan") || ((id == "bab" || id == "kuis") && k == "materi")
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -722,7 +741,7 @@ class MainActivity : Activity() {
     private fun halaman(judulTeks: String, vararg isi: View): ScrollView {
         val kol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(18), dp(20), dp(8))
+            setPadding(dp(20), dp(18), dp(20), dp(76))
         }
         kol.addView(tv("SONALAB", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.12f })
         kol.addView(tv(judulTeks, 30f, tipis = true).apply { setPadding(0, dp(2), 0, dp(16)) })
@@ -822,7 +841,7 @@ class MainActivity : Activity() {
         val vt = Ranging.vTeori(suhu)
         val kol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(14), dp(20), dp(8))
+            setPadding(dp(20), dp(14), dp(20), dp(76)) // ruang untuk tombol Kak Gelo melayang
         }
         // kepala: merek, bantuan (lingkaran putih), Kak Gelo
         kol.addView(baris(
@@ -1053,7 +1072,7 @@ class MainActivity : Activity() {
         jarakEts.clear()
         val kol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(14), dp(20), dp(8))
+            setPadding(dp(20), dp(14), dp(20), dp(76)) // ruang untuk tombol Kak Gelo melayang
         }
         kol.addView(baris(
             tv("Ukur", 30f, tipis = true), spasi(berat = 1f),
@@ -1849,6 +1868,372 @@ class MainActivity : Activity() {
         return kol
     }
 
+    // ---------- Modul pembelajaran (Materi, Bab, Kuis) ----------
+    private var babAktif = 0
+    private var kuisIdx = 0
+    private var kuisSkor = 0
+    private var kuisPilihan = -1
+
+    private fun babSelesai(id: String) = spL().getBoolean("bab_$id", false)
+    private fun skorTerbaik() = spL().getInt("kuis_terbaik", -1)
+
+    private fun layarMateri(): View {
+        suhuEt = null; jarakEts.clear()
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(80))
+        }
+        val web = buatAvatar()
+        avatarWeb = web
+        kol.addView(baris(
+            kolom(
+                tv("SONALAB", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.12f },
+                tv("Materi", 30f, tipis = true),
+                tv("Belajar dulu, lalu buktikan sendiri", 13f, warna = TEKS_REDUP),
+            ).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+            web.also { it.layoutParams = LinearLayout.LayoutParams(dp(84), dp(104)) },
+        ))
+
+        // kartu modul (gradien oranye) + kemajuan
+        val selesai = Materi.BAB.count { babSelesai(it.id) }
+        val terbaik = skorTerbaik()
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(AKSEN_LEMBUT, AKSEN)).apply { cornerRadius = dp(26).toFloat() }
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            addView(tv("MODUL FISIKA · GELOMBANG", 11f, true, 0xCCFFFFFF.toInt()).apply { letterSpacing = 0.1f })
+            addView(tv("Gelombang Bunyi dan Cepat Rambatnya", 21f, true).apply { setPadding(0, dp(6), 0, dp(12)) })
+            val isi = View(this@MainActivity).apply { background = GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(TEKS) } }
+            val sisa = View(this@MainActivity).apply { background = GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(0x55FFFFFF) } }
+            val fr = selesai.toFloat() / Materi.BAB.size
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(isi, LinearLayout.LayoutParams(0, dp(6), fr.coerceAtLeast(0.001f)))
+                addView(sisa, LinearLayout.LayoutParams(0, dp(6), (1 - fr).coerceAtLeast(0.001f)))
+            })
+            addView(baris(
+                tv("$selesai dari ${Materi.BAB.size} bab selesai", 13f, warna = TEKS),
+                spasi(berat = 1f),
+                tv(if (terbaik >= 0) "Kuis terbaik $terbaik/${Materi.KUIS.size}" else "Kuis belum dicoba", 13f, true),
+            ).apply { setPadding(0, dp(10), 0, 0) })
+            tag = "sorot:materi_modul"
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(14) })
+
+        // tujuan pembelajaran
+        val daftarTujuan = kolom().apply { visibility = View.GONE; setPadding(0, dp(8), 0, 0) }
+        Materi.TUJUAN.forEach { daftarTujuan.addView(barisPoin(it, 14f)) }
+        val chev = ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20)
+        kol.addView(kartu(
+            baris(kotakIkon(R.drawable.ic_check, AKSEN), spasi(12),
+                kolom(tv("Tujuan pembelajaran", 15f, true), tv("${Materi.TUJUAN.size} kemampuan yang akan kamu kuasai", 12.5f, warna = TEKS_REDUP))
+                    .also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                chev,
+            ).apply {
+                isClickable = true
+                setOnClickListener {
+                    val buka = daftarTujuan.visibility != View.VISIBLE
+                    daftarTujuan.visibility = if (buka) View.VISIBLE else View.GONE
+                    chev.rotation = if (buka) 90f else 0f
+                }
+            },
+            daftarTujuan,
+        ))
+
+        // daftar bab
+        kol.addView(tv("BAB", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.1f; setPadding(dp(4), dp(8), 0, dp(8)) })
+        Materi.BAB.forEachIndexed { i, b ->
+            val sudah = babSelesai(b.id)
+            val nomor = tv(if (sudah) "✓" else "${b.nomor}", 15f, true, if (sudah) BG2 else TEKS).apply {
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (sudah) HIJAU else 0x1AFFFFFF) }
+            }
+            kol.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = kaca()
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                addView(nomor, LinearLayout.LayoutParams(dp(40), dp(40)))
+                addView(kolom(
+                    tv(b.judul, 15.5f, true),
+                    tv(b.ringkas, 12.5f, warna = TEKS_REDUP),
+                ).apply { setPadding(dp(12), 0, dp(8), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(tv("${b.menit} mnt", 12f, warna = TEKS_REDUP))
+                addView(ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20))
+                isClickable = true
+                setOnClickListener { babAktif = i; tampil("bab") }
+                if (i == 0) tag = "sorot:materi_bab"
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        }
+
+        // kuis
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(0x14FF5A1F); setStroke(dp(1), 0x66FF5A1F) }
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            addView(kotakIkon(R.drawable.ic_help, AKSEN))
+            addView(kolom(
+                tv("Uji pemahaman", 16f, true),
+                tv("${Materi.KUIS.size} soal pilihan ganda dengan pembahasan", 12.5f, warna = TEKS_REDUP),
+            ).apply { setPadding(dp(12), 0, dp(8), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(pil("Mulai", true) { kuisIdx = 0; kuisSkor = 0; kuisPilihan = -1; tampil("kuis") })
+            tag = "sorot:materi_kuis"
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(12) })
+
+        js("Avatar.gesture('explain','happy',null,3)")
+        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+    }
+
+    private fun barisPoin(teks: String, ukuran: Float = 14.5f) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, dp(4), 0, dp(4))
+        addView(View(this@MainActivity).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(AKSEN) }
+        }, LinearLayout.LayoutParams(dp(7), dp(7)).apply { topMargin = dp(8); rightMargin = dp(12) })
+        addView(tv(teks, ukuran, warna = 0xFFDADBDF.toInt()).apply { setLineSpacing(0f, 1.25f) }, LinearLayout.LayoutParams(0, -2, 1f))
+    }
+
+    private fun blokView(bl: Materi.Blok): View = when (bl) {
+        is Materi.Blok.Paragraf -> tv(bl.teks, 15f, warna = 0xFFE4E5E8.toInt()).apply {
+            setLineSpacing(0f, 1.35f); setPadding(0, 0, 0, dp(14))
+        }
+        is Materi.Blok.Poin -> kolom().apply {
+            setPadding(0, 0, 0, dp(12))
+            bl.isi.forEach { addView(barisPoin(it)) }
+        }
+        is Materi.Blok.Persamaan -> LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0x12FF5A1F); setStroke(dp(1), 0x55FF5A1F) }
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            addView(tv(bl.nama.uppercase(), 11f, true, AKSEN_LEMBUT).apply { letterSpacing = 0.06f })
+            addView(tv(bl.rumus, 23f, warna = TEKS).apply {
+                typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(12), 0, if (bl.keterangan.isEmpty()) dp(6) else dp(12))
+            }, LinearLayout.LayoutParams(-1, -2))
+            bl.keterangan.forEach { (s, a) ->
+                addView(baris(
+                    tv(s, 13.5f, true, TEKS).apply { typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC); minWidth = dp(54) },
+                    tv(a, 13f, warna = TEKS_REDUP).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                    tengah = false,
+                ).apply { setPadding(0, dp(3), 0, dp(3)) })
+            }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+        }
+        is Materi.Blok.Ilustrasi -> LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = kaca(radius = 20)
+            setPadding(dp(8), dp(10), dp(8), dp(12))
+            addView(IlustrasiView(this@MainActivity, bl.jenis), LinearLayout.LayoutParams(-1, dp(if (bl.jenis == "tahap") 220 else 180)))
+            addView(tv(bl.keterangan, 12.5f, warna = TEKS_REDUP).apply { gravity = Gravity.CENTER; setPadding(dp(8), dp(6), dp(8), 0) })
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+        }
+        is Materi.Blok.Contoh -> LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = kaca(radius = 20)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            addView(tv("CONTOH SOAL", 11f, true, AKSEN_LEMBUT).apply { letterSpacing = 0.08f })
+            addView(tv(bl.soal, 14.5f).apply { setLineSpacing(0f, 1.3f); setPadding(0, dp(6), 0, dp(10)) })
+            val jawab = tv(bl.pembahasan, 14f, warna = 0xFFDADBDF.toInt()).apply {
+                setLineSpacing(0f, 1.3f)
+                visibility = View.GONE
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0x1434C759) }
+            }
+            val t = pil("Lihat pembahasan", false) {}
+            t.setOnClickListener {
+                val buka = jawab.visibility != View.VISIBLE
+                jawab.visibility = if (buka) View.VISIBLE else View.GONE
+                t.text = if (buka) "Sembunyikan pembahasan" else "Lihat pembahasan"
+                if (buka) js("Avatar.gesture('thumbs','happy','nod',2.5)")
+            }
+            addView(t, LinearLayout.LayoutParams(-2, -2))
+            addView(jawab, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+        }
+        is Materi.Blok.Info -> LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0x0FFFFFFF); setStroke(dp(1), 0x26FFFFFF) }
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            addView(baris(ikon(R.drawable.ic_help, AKSEN, 20), spasi(10), tv(bl.judul, 15f, true)))
+            addView(tv(bl.teks, 14f, warna = 0xFFDADBDF.toInt()).apply { setLineSpacing(0f, 1.3f); setPadding(0, dp(8), 0, 0) })
+            if (bl.aksiLabel != null && bl.aksiKode != null) {
+                addView(pil("${bl.aksiLabel}  ›", true) { jalankanAksi(bl.aksiKode) },
+                    LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
+            }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+        }
+        is Materi.Blok.Tabel -> LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = kaca(radius = 18)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            val berat = if (bl.kepala.size == 3) listOf(0.6f, 2f, 1.4f) else List(bl.kepala.size) { 1f }
+            fun barisTabel(sel: List<String>, kepala: Boolean) = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(8), 0, dp(8))
+                sel.forEachIndexed { i, s ->
+                    addView(tv(s, if (kepala) 12f else 13.5f, kepala, if (kepala) TEKS_REDUP else TEKS).apply {
+                        setPadding(dp(4), 0, dp(6), 0); setLineSpacing(0f, 1.15f)
+                    }, LinearLayout.LayoutParams(0, -2, berat.getOrElse(i) { 1f }))
+                }
+            }
+            addView(barisTabel(bl.kepala, true))
+            bl.baris.forEach { r ->
+                addView(View(this@MainActivity).apply { setBackgroundColor(0x14FFFFFF) }, LinearLayout.LayoutParams(-1, dp(1)))
+                addView(barisTabel(r, false))
+            }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+        }
+    }
+
+    private fun layarBab(): View {
+        suhuEt = null; jarakEts.clear()
+        val b = Materi.BAB.getOrNull(babAktif) ?: Materi.BAB.first()
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(80))
+        }
+        kol.addView(baris(
+            pil("‹ Materi", false) { tampil("materi") },
+            spasi(berat = 1f),
+            tv("Bab ${b.nomor} dari ${Materi.BAB.size} · ${b.menit} mnt", 12.5f, warna = TEKS_REDUP),
+        ))
+        val web = buatAvatar()
+        avatarWeb = web
+        kol.addView(baris(
+            kolom(
+                tv("BAB ${b.nomor}", 12f, true, AKSEN_LEMBUT).apply { letterSpacing = 0.12f },
+                tv(b.judul, 26f, tipis = true).apply { setLineSpacing(0f, 1.05f) },
+                tv(b.ringkas, 13.5f, warna = TEKS_REDUP).apply { setPadding(0, dp(4), 0, 0) },
+            ).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+            web.also { it.layoutParams = LinearLayout.LayoutParams(dp(80), dp(100)) },
+        ).apply { setPadding(0, dp(12), 0, dp(6)) })
+        val bacaan = b.blok.filterIsInstance<Materi.Blok.Paragraf>().joinToString(" ") { it.teks }
+        kol.addView(pil("🔊  Bacakan oleh Kak Gelo", false) {
+            siapkanTts()
+            js("Avatar.gesture('explain','happy',null,6)")
+            ucapkan(bacaan)
+        }, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(16) })
+
+        b.blok.forEach { kol.addView(blokView(it)) }
+
+        val berikut = Materi.BAB.getOrNull(babAktif + 1)
+        kol.addView(tombol(if (berikut != null) "Selesai, lanjut ke Bab ${berikut.nomor}  ›" else "Selesai, coba kuis  ›", utama = true) {
+            spL().edit().putBoolean("bab_${b.id}", true).apply()
+            if (berikut != null) { babAktif++; tampil("bab") } else { kuisIdx = 0; kuisSkor = 0; kuisPilihan = -1; tampil("kuis") }
+        })
+        if (babAktif > 0) {
+            kol.addView(tombol("‹  Bab sebelumnya") { babAktif--; tampil("bab") })
+        }
+        js("Avatar.enter(1);Avatar.gesture('wave','happy',null,2.5)")
+        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+    }
+
+    private fun layarKuis(): View {
+        suhuEt = null; jarakEts.clear()
+        siapkanTts()
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(80))
+        }
+        val web = buatAvatar()
+        avatarWeb = web
+        val total = Materi.KUIS.size
+        kol.addView(baris(
+            pil("‹ Materi", false) { tampil("materi") },
+            spasi(berat = 1f),
+            tv("Skor $kuisSkor", 13f, true, AKSEN_LEMBUT),
+        ))
+
+        if (kuisIdx >= total) {
+            // hasil akhir
+            val terbaik = maxOf(skorTerbaik(), kuisSkor)
+            spL().edit().putInt("kuis_terbaik", terbaik).apply()
+            val bagus = kuisSkor >= total * 0.8
+            kol.addView(web, LinearLayout.LayoutParams(dp(150), dp(185)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10) })
+            kol.addView(tv("$kuisSkor / $total", 52f, tipis = true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
+            kol.addView(tv(
+                when {
+                    kuisSkor == total -> "Sempurna! Kamu siap praktikum."
+                    bagus -> "Bagus sekali! Tinggal sedikit lagi."
+                    kuisSkor >= total / 2 -> "Lumayan. Baca lagi bab yang masih membingungkan, lalu coba lagi."
+                    else -> "Belum apa-apa, ayo baca materinya dulu lalu coba lagi."
+                }, 15f,
+            ).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) }, LinearLayout.LayoutParams(-1, -2))
+            kol.addView(tv("Skor terbaik: $terbaik / $total", 13f, warna = TEKS_REDUP).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
+            kol.addView(tombol("Mulai praktikum", utama = true) { tampil("siapkan") }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(22) })
+            kol.addView(tombol("Ulangi kuis") { kuisIdx = 0; kuisSkor = 0; kuisPilihan = -1; tampil("kuis") })
+            js(if (bagus) "Avatar.gesture('cheer','happy','hop',3.5)" else "Avatar.gesture('shrug','thinking','shake',3)")
+            main.postDelayed({ if (layar == "kuis") ucapkan("Skormu $kuisSkor dari $total.") }, 700)
+            return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+        }
+
+        val s = Materi.KUIS[kuisIdx]
+        // kemajuan
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(14), 0, dp(6))
+            for (k in 0 until total) addView(View(this@MainActivity).apply {
+                background = GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(if (k <= kuisIdx) AKSEN else 0x26FFFFFF) }
+            }, LinearLayout.LayoutParams(0, dp(5), 1f).apply { rightMargin = dp(3) })
+        })
+        kol.addView(baris(
+            kolom(
+                tv("SOAL ${kuisIdx + 1} DARI $total", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.1f },
+                tv(s.tanya, 19f, true).apply { setLineSpacing(0f, 1.2f); setPadding(0, dp(6), 0, 0) },
+            ).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+            web.also { it.layoutParams = LinearLayout.LayoutParams(dp(76), dp(96)) },
+        ).apply { setPadding(0, dp(8), 0, dp(14)) })
+
+        val penjelas = tv("", 14f, warna = 0xFFDADBDF.toInt()).apply {
+            setLineSpacing(0f, 1.3f); visibility = View.GONE
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        val lanjut = tombol(if (kuisIdx == total - 1) "Lihat hasil  ›" else "Soal berikutnya  ›", utama = true) {
+            kuisIdx++; kuisPilihan = -1; tampil("kuis")
+        }.apply { visibility = View.GONE }
+        val opsiViews = ArrayList<TextView>()
+        fun warnai() {
+            opsiViews.forEachIndexed { i, t ->
+                val (isi, garis) = when {
+                    kuisPilihan < 0 -> 0x0FFFFFFF to 0x26FFFFFF
+                    i == s.benar -> 0x3334C759 to HIJAU
+                    i == kuisPilihan -> 0x33FF5A1F to AKSEN
+                    else -> 0x08FFFFFF to 0x14FFFFFF
+                }
+                t.background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(isi); setStroke(dp(1), garis) }
+            }
+        }
+        s.opsi.forEachIndexed { i, o ->
+            val t = tv("${'A' + i}.   $o", 15f).apply {
+                setPadding(dp(16), dp(15), dp(16), dp(15))
+                isClickable = true
+                setOnClickListener {
+                    if (kuisPilihan >= 0) return@setOnClickListener
+                    kuisPilihan = i
+                    val benar = i == s.benar
+                    if (benar) kuisSkor++
+                    warnai()
+                    penjelas.visibility = View.VISIBLE
+                    penjelas.text = (if (benar) "✓ Benar! " else "✗ Kurang tepat. Jawabannya ${'A' + s.benar}. ") + s.alasan
+                    penjelas.background = GradientDrawable().apply {
+                        cornerRadius = dp(16).toFloat(); setColor(if (benar) 0x1A34C759 else 0x1AFF5A1F)
+                    }
+                    lanjut.visibility = View.VISIBLE
+                    js(if (benar) "Avatar.gesture('thumbs','happy','hop',2.5)" else "Avatar.gesture('think','thinking','shake',3)")
+                    ucapkan(if (benar) "Benar! " + s.alasan else "Kurang tepat. " + s.alasan)
+                }
+            }
+            opsiViews.add(t)
+            kol.addView(t, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        }
+        warnai()
+        kol.addView(penjelas, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        kol.addView(lanjut)
+        js("Avatar.gesture('think','thinking',null,2.5)")
+        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+    }
+
     // ---------- layar Laporan (bimbingan menyusun laporan praktikum) ----------
     private var bagianBuka = "identitas"
     private class KartuLap(val badan: View, val lingkaran: TextView, val status: TextView)
@@ -1919,7 +2304,7 @@ class MainActivity : Activity() {
         }
         val kol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(10), dp(20), dp(8))
+            setPadding(dp(20), dp(10), dp(20), dp(76))
         }
         val gulir = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
 

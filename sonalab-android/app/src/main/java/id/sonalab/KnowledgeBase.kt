@@ -94,6 +94,7 @@ object KnowledgeBase {
         "lap_word" to Meta("Laporan", "Memindahkan laporan ke Word", listOf(LAPORAN), listOf("lap_premium")),
         "lap_premium" to Meta("Laporan", "Ekspor Word dengan AI (premium)", listOf(LAPORAN), listOf("lap_word")),
         "tur" to Meta("Memulai", "Ulangi tur pengenalan aplikasi", listOf(Aksi("Mulai tur", "aksi:tur"))),
+        "materi" to Meta("Konsep", "Belajar materi gelombang bunyi", listOf(Aksi("Buka Materi", "layar:materi")), listOf("kecepatan_bunyi", "rumus_v")),
         "pengirim_penerima" to Meta("Konsep", "Mana pengirim dan penerimanya?", listOf(UKUR), listOf("cara_kerja", "banyak_hp")),
         "banyak_hp" to Meta("Bluetooth", "Memakai lebih dari dua HP", listOf(SIAPKAN, UKUR), listOf("pair", "hp1_hp2")),
         "variasi" to Meta("Konsep", "Variasi frekuensi & kenyaringan", listOf(UKUR, HASIL), listOf("kecepatan_bunyi", "chirp")),
@@ -548,6 +549,14 @@ object KnowledgeBase {
             listOf("laporan pakai ai", "premium itu apa", "ekspor word ai", "laporan otomatis ai", "bayar laporan", "file docx"),
             "Ekspor Word dengan AI (premium, Rp5.000 per laporan) sedang disiapkan. Nanti AI merapikan bahasa laporan dari data dan " +
                 "tulisanmu, lalu menyusunnya menjadi file Word. Sementara itu, laporan lengkap bisa disalin gratis dari menu Laporan."
+        ),
+
+        Entri(
+            "materi",
+            listOf("mau belajar materi", "materi gelombang bunyi", "modul pembelajaran", "ada materinya", "latihan soal", "kuis"),
+            "Buka menu Materi. Ada enam bab: gelombang bunyi, cepat rambat bunyi, metode pengirim–penerima bergantian, analisis data, " +
+                "hipotesis dan variabel, serta penerapan (sonar, USG, kelelawar). Tiap bab berisi persamaan, ilustrasi bergerak, dan " +
+                "contoh soal dengan pembahasan. Di akhir ada kuis 10 soal."
         ),
 
         Entri(

@@ -229,9 +229,29 @@ Kak Gelo adalah asisten belajar yang **berjalan sepenuhnya offline**, tanpa API,
 
 Hasil uji pencocokan: set uji terpisah (pertanyaan yang tidak dipakai untuk menyetel) mendapat **80 %** pada percobaan pertama. Setelah basis pengetahuan diperkaya, angkanya 29/30, tetapi set itu sudah ikut dipakai menyetel sehingga bukan lagi ukuran independen.
 
+### Modul pembelajaran (menu Materi)
+
+Modul **Gelombang Bunyi dan Cepat Rambatnya** berisi 5 tujuan pembelajaran dan 6 bab singkat (4–7 menit per bab):
+
+| Bab | Isi |
+|---|---|
+| 1. Gelombang Bunyi | gelombang mekanik longitudinal, rapatan dan regangan (ilustrasi bergerak), v = λf |
+| 2. Cepat Rambat Bunyi | v = s/t, pengaruh medium dan suhu, v = 331,3 √(1 + T/273,15), hal yang tidak berpengaruh |
+| 3. Pengirim dan Penerima Bergantian | masalah jam, Δt_A + Δt_B = 2D/v (diagram bergerak), chirp, kaitan dengan sonar dan radar |
+| 4. Analisis Data | regresi Δt = a + bD, v = 2000/b, ralat, R², galat |
+| 5. Hipotesis dan Variabel | H1–H5, variabel bebas, terikat, dan kontrol |
+| 6. Penerapan | sonar, USG, ekolokasi, sensor parkir, mengapa HP tidak bisa mengukur kedalaman air |
+
+- Tiap bab memuat kartu persamaan dengan keterangan simbol, contoh soal dengan pembahasan yang bisa dibuka, kotak info yang langsung membuka layar praktikum, dan tombol **Bacakan oleh Kak Gelo**.
+- Angka di contoh soal dihitung dengan rumus yang sama dengan aplikasi, bukan diketik manual.
+- **Kuis 10 soal** pilihan ganda: jawaban langsung diberi warna benar atau salah beserta pembahasannya, Kak Gelo bereaksi, dan skor terbaik disimpan.
+- Kemajuan baca (bab selesai) dan skor terbaik tampil di kartu modul.
+
+Navigasi bawah mengikuti alur belajar: **Materi → Siapkan → Ukur → Hasil → Laporan**. Kak Gelo bisa dipanggil dari layar mana pun lewat tombol oranye melayang.
+
 ### Tur terpandu
 
-Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 15 langkah: suhu, HP 1 dan HP pemancar, sambungan Bluetooth, jarak, alur pengirim dan penerima, variasi bunyi, tombol Mulai, pengulangan jarak, hasil dan grafik, laporan, dan cara bertanya. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
+Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 16 langkah: menu Materi, suhu, HP 1 dan HP pemancar, sambungan Bluetooth, jarak, alur pengirim dan penerima, variasi bunyi, tombol Mulai, pengulangan jarak, hasil dan grafik, laporan, dan cara bertanya. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
 
 ### Menyusun laporan praktikum
 
@@ -304,6 +324,8 @@ SONA LAB/
 │       │   ├── Ranging.kt         chirp, FFT, korelasi, deteksi waktu tiba, regresi
 │       │   ├── Bt.kt              tautan Bluetooth Classic (RFCOMM)
 │       │   ├── GrafikView.kt      grafik dt terhadap D + garis regresi
+│       │   ├── Materi.kt          modul pembelajaran: 6 bab, persamaan, contoh soal, kuis
+│       │   ├── IlustrasiView.kt   ilustrasi bergerak (rapatan-regangan, tahap pengirim-penerima)
 │       │   ├── Percobaan.kt       titik data + variasi, protokol pesan Bluetooth, perbandingan variasi
 │       │   ├── Laporan.kt         bagian laporan, panduan, pemeriksa isi, Markdown & HTML
 │       │   ├── TurView.kt         lapisan tur terpandu (redup + sorotan)
@@ -314,6 +336,7 @@ SONA LAB/
 │       ├── main/assets/gelo.html  avatar versi aplikasi (tanpa panel demo)
 │       └── test/java/id/sonalab/
 │           ├── MultiHpTest.kt     simulasi 4 HP + 36 kombinasi variasi bunyi, protokol, penyimpanan
+│           ├── MateriTest.kt      struktur modul, kunci kuis diperiksa ulang dengan rumus
 │           ├── LaporanTest.kt     hitungan, pemeriksa, penyusun Markdown/HTML laporan
 │           ├── RangingTest.kt     simulasi galat (drift jam, offset, pantulan)
 │           └── TutorTest.kt       akurasi pencocokan, penolakan di luar topik
