@@ -25,6 +25,19 @@ Aplikasi ini juga memandu siswa lewat alur ilmiah (siapkan, ukur, analisis, band
   </tr>
 </table>
 
+**Modul pembelajaran (menu Materi)**
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/6-materi.png" width="180" alt="Layar Materi"><br><sub><b>Materi</b><br>modul, kemajuan, tujuan, daftar bab</sub></td>
+    <td align="center"><img src="docs/screenshots/8-bab-gelombang.png" width="180" alt="Bab Gelombang Bunyi"><br><sub><b>Bab 1</b><br>ilustrasi rapatan–regangan, kartu persamaan</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/7-bab-metode.png" width="180" alt="Bab Pengirim dan Penerima"><br><sub><b>Bab 3</b><br>diagram pengirim–penerima bergantian</sub></td>
+    <td align="center"><img src="docs/screenshots/9-kuis.png" width="180" alt="Kuis"><br><sub><b>Kuis</b><br>umpan balik langsung + pembahasan</sub></td>
+  </tr>
+</table>
+
 > Gambar di atas adalah **pratinjau tampilan** yang dirender dari desain aplikasi (warna, ukuran, dan teks sama dengan kode), bukan tangkapan layar dari HP. Angka di layar Ukur dan Hasil adalah **contoh**, bukan hasil pengukuran. Di HP, ukuran huruf mengikuti setelan perangkat sehingga tata letak bisa sedikit berbeda.
 
 ---

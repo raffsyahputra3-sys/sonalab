@@ -2006,7 +2006,8 @@ class MainActivity : Activity() {
             background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0x12FF5A1F); setStroke(dp(1), 0x55FF5A1F) }
             setPadding(dp(16), dp(14), dp(16), dp(14))
             addView(tv(bl.nama.uppercase(), 11f, true, AKSEN_LEMBUT).apply { letterSpacing = 0.06f })
-            addView(tv(bl.rumus, 23f, warna = TEKS).apply {
+            // rumus panjang diperkecil agar tetap satu baris di layar ±360 dp
+            addView(tv(bl.rumus, if (bl.rumus.length > 22) 17f else if (bl.rumus.length > 16) 20f else 23f, warna = TEKS).apply {
                 typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
                 gravity = Gravity.CENTER
                 setPadding(0, dp(12), 0, if (bl.keterangan.isEmpty()) dp(6) else dp(12))

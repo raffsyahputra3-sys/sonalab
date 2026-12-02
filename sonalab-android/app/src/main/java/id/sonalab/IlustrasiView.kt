@@ -77,8 +77,8 @@ class IlustrasiView(ctx: Context, private val jenis: String) : View(ctx) {
         val h = height.toFloat()
         val xa = w * 0.22f
         val xb = w * 0.78f
-        val atas = 34 * d
-        val bawah = h - 14 * d
+        val atas = 46 * d
+        val bawah = h - 26 * d
         p.textAlign = Paint.Align.CENTER
         p.textSize = 13 * d
         p.style = Paint.Style.FILL
@@ -99,7 +99,8 @@ class IlustrasiView(ctx: Context, private val jenis: String) : View(ctx) {
         val y1b = atas + tinggi * 0.34f
         val y2b = atas + tinggi * 0.56f
         val y2a = atas + tinggi * 0.78f
-        fun panah(x0: Float, y0: Float, x1: Float, y1: Float, warna: Int, kemajuan: Float, label: String) {
+        /** labelY: posisi teks di luar garis (di atas panah 1, di bawah panah 2) agar tidak menimpa. */
+        fun panah(x0: Float, y0: Float, x1: Float, y1: Float, warna: Int, kemajuan: Float, label: String, labelY: Float) {
             val k = kemajuan.coerceIn(0f, 1f)
             p.color = warna
             p.strokeWidth = 2.6f * d
@@ -107,12 +108,12 @@ class IlustrasiView(ctx: Context, private val jenis: String) : View(ctx) {
             val ye = y0 + (y1 - y0) * k
             c.drawLine(x0, y0, xe, ye, p)
             if (k > 0.05f) c.drawCircle(xe, ye, 4 * d, p)
-            p.textSize = 11.5f * d
+            p.textSize = 11 * d
             p.textAlign = Paint.Align.CENTER
-            c.drawText(label, (x0 + x1) / 2, (y0 + y1) / 2 - 8 * d, p)
+            c.drawText(label, (xa + xb) / 2, labelY, p)
         }
-        panah(xa, y1a, xb, y1b, AKSEN, siklus / 0.4f, "Tahap 1: A mengirim → B menerima")
-        panah(xb, y2b, xa, y2a, TEKS, (siklus - 0.45f) / 0.4f, "Tahap 2: B mengirim → A menerima")
+        panah(xa, y1a, xb, y1b, AKSEN, siklus / 0.4f, "Tahap 1: A mengirim → B menerima", y1a - 9 * d)
+        panah(xb, y2b, xa, y2a, TEKS, (siklus - 0.45f) / 0.4f, "Tahap 2: B mengirim → A menerima", y2a + 18 * d)
         // selang yang diukur tiap HP (kurung kurawal sederhana)
         p.color = AKSEN
         p.strokeWidth = 1.6f * d
