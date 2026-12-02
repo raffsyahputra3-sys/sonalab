@@ -36,7 +36,7 @@ private class Meta(val kategori: String, val judul: String, val aksi: List<Aksi>
 object KnowledgeBase {
     val KATEGORI = listOf("Memulai", "Bluetooth", "Mengukur", "Hasil & Galat", "Konsep", "Laporan", "Lainnya")
 
-    private val SIAPKAN = Aksi("Buka Siapkan", "layar:siapkan")
+    private val SIAPKAN = Aksi("Buka Praktikum", "layar:praktikum")
     private val UKUR = Aksi("Buka Ukur", "layar:ukur")
     private val HASIL = Aksi("Buka Hasil", "layar:hasil")
     private val LAPORAN = Aksi("Buka Laporan", "layar:laporan")
@@ -52,7 +52,7 @@ object KnowledgeBase {
         "pandu" to Meta("Memulai", "Pandu aku: apa langkah berikutnya?"),
 
         "pair" to Meta("Bluetooth", "Cara pairing dua HP", listOf(SET_BT, SIAPKAN), listOf("hp1_hp2", "gagal_sambung")),
-        "hp1_hp2" to Meta("Bluetooth", "Apa bedanya HP 1 dan HP 2?", listOf(Aksi("Jadi HP 1", "aksi:hp1"), Aksi("Jadi HP 2", "aksi:hp2")), listOf("pair")),
+        "hp1_hp2" to Meta("Bluetooth", "Apa bedanya Pengirim dan Penerima?", listOf(Aksi("Jadi Pengirim", "aksi:hp1"), Aksi("Jadi Penerima", "aksi:hp2")), listOf("pair", "pengirim_penerima")),
         "gagal_sambung" to Meta("Bluetooth", "Gagal menyambung / terputus", listOf(SET_BT, SIAPKAN), listOf("pair", "izin", "bt_jarak")),
         "hp2_tidak_mulai" to Meta("Bluetooth", "HP 2 tidak ikut mulai", listOf(SIAPKAN), listOf("gagal_sambung", "izin")),
         "bt_jarak" to Meta("Bluetooth", "Jangkauan Bluetooth berapa?"),
@@ -136,11 +136,11 @@ object KnowledgeBase {
                 "step by step", "cara pakainya bagaimana", "cara menggunakan",
             ),
             "Langkah percobaan:\n" +
-                "1) Pasangkan (pair) kedua HP di Pengaturan Bluetooth (sekali saja).\n" +
-                "2) Siapkan: isi suhu. HP 1 tekan \"Tunggu sambungan\", HP 2 tekan \"Sambung ke HP 1\".\n" +
-                "3) Hadapkan speaker dan mic kedua HP, ukur jarak dengan meteran.\n" +
-                "4) Ukur: isi jarak di HP 1, tekan Mulai, lalu diam sampai selesai.\n" +
-                "5) Ulangi di 4-6 jarak berbeda (mis. 1 sampai 5 m).\n" +
+                "1) Buka tab Praktikum. Satu HP pilih Pengirim, HP lain pilih Penerima.\n" +
+                "2) Ikuti langkah bernomor di tiap HP: Bluetooth & izin, pasangkan HP (sekali saja), lalu Penerima memilih nama HP Pengirim.\n" +
+                "3) Hadapkan kedua HP, ukur jarak speaker ke speaker dengan meteran, isi di HP Pengirim.\n" +
+                "4) Tekan Mulai di HP Pengirim, lalu diam sampai selesai.\n" +
+                "5) Ulangi di 4-6 jarak berbeda (ketuk saran jarak yang muncul).\n" +
                 "6) Hasil: lihat kecepatan bunyi, grafik, dan bandingkan dengan teori.\n" +
                 "Ketik \"pandu aku\" kalau mau kutunjukkan langkah berikutnya sesuai kondisi app."
         ),
@@ -165,8 +165,8 @@ object KnowledgeBase {
             "Pairing dilakukan sekali di luar app:\n" +
                 "1) Buka Pengaturan > Bluetooth di kedua HP, nyalakan.\n" +
                 "2) Di salah satu HP, cari nama HP satunya, ketuk, lalu setujui kode pairing di kedua HP.\n" +
-                "3) Setelah berstatus \"Terpasang\", kembali ke SonaLab. Daftar di \"Sambung ke HP 1\" akan menampilkannya.\n" +
-                "Kalau daftar masih kosong, pastikan Bluetooth menyala dan pairing benar-benar selesai."
+                "3) Setelah berstatus \"Terpasang\", kembali ke SonaLab. Di HP Penerima, langkah \"Sambungkan ke Pengirim\" akan menampilkannya.\n" +
+                "Kalau nama HP tidak muncul saat mencari, ketuk \"Buat HP ini terlihat\" di langkah 2 pada HP yang dicari."
         ),
 
         Entri(
@@ -175,9 +175,9 @@ object KnowledgeBase {
                 "apa bedanya hp 1 dan hp 2", "hp 1 hp 2 maksudnya apa", "siapa yang jadi hp 1", "pilih peran yang mana",
                 "peran hp itu apa", "mana yang duluan", "yang tekan mulai hp yang mana",
             ),
-            "HP 1 adalah HP yang menunggu sambungan dan yang menekan Mulai (jarak juga diisi di HP 1). " +
-                "HP 2 menyambung ke HP 1 dan otomatis ikut mengukur saat HP 1 menekan Mulai. " +
-                "Siapa pun boleh jadi HP 1, asal kedua HP memilih peran yang berbeda."
+            "Pengirim (HP 1) adalah HP utama: menunggu sambungan, mengisi suhu dan jarak, lalu menekan Mulai. " +
+                "Penerima (HP 2 sampai 4) menyambung ke Pengirim dan otomatis ikut mengukur saat Pengirim menekan Mulai. " +
+                "Siapa pun boleh jadi Pengirim, asal hanya satu HP. Saat mengukur, keduanya tetap bergantian berbunyi."
         ),
 
         Entri(
@@ -187,10 +187,10 @@ object KnowledgeBase {
                 "sambungan terputus", "kenapa tidak tersambung", "tidak mau konek", "bluetooth putus sendiri",
             ),
             "Coba berurutan:\n" +
-                "1) HP 1 harus menekan \"Tunggu sambungan\" LEBIH DULU, baru HP 2 menekan \"Sambung\".\n" +
-                "2) Pastikan Bluetooth kedua HP menyala dan sudah di-pair.\n" +
+                "1) HP Pengirim harus sudah berada di langkah \"Tunggu Penerima\" LEBIH DULU, baru Penerima mengetuk Sambung.\n" +
+                "2) Pastikan Bluetooth kedua HP menyala dan sudah di-pair (langkah 2 tercentang).\n" +
                 "3) Pastikan izin Bluetooth diberikan (Pengaturan > Aplikasi > SonaLab > Izin).\n" +
-                "4) Tutup SonaLab di kedua HP, buka lagi, ulangi dari HP 1.\n" +
+                "4) Tutup SonaLab di kedua HP, buka lagi, ulangi dari HP Pengirim.\n" +
                 "5) Jarak Bluetooth sekitar 10 m, aman untuk percobaan 1-5 m."
         ),
 
@@ -461,8 +461,8 @@ object KnowledgeBase {
                 "hp 2 tidak ikut mulai", "hp lain tidak merekam", "hanya satu hp yang jalan", "hp kedua tidak bereaksi",
                 "hp 2 diam saja", "kenapa hp satunya tidak mulai",
             ),
-            "Pastikan status di Siapkan menunjukkan \"Tersambung\" di kedua HP, dan Mulai ditekan di HP 1 saja. HP 2 harus sudah memberi izin mikrofon " +
-                "(izin diminta saat menekan Sambung). Kalau masih tidak ikut, sambungkan ulang mulai dari HP 1."
+            "Pastikan status di kedua HP \"Tersambung\" dan Mulai ditekan di HP Pengirim saja. Penerima harus sudah memberi izin mikrofon " +
+                "(langkah 1 tercentang). Kalau masih tidak ikut, sambungkan ulang mulai dari HP Pengirim."
         ),
 
         Entri(
@@ -572,16 +572,16 @@ object KnowledgeBase {
         Entri(
             "banyak_hp",
             listOf("bisa pakai lebih dari dua hp", "pakai tiga hp", "hp pemancar lebih dari satu", "banyak hp sekaligus", "empat hp"),
-            "Bisa, sampai empat HP: HP 1 sebagai pusat dan tiga HP pemancar. Di HP 1 ketuk HP 1 (pusat), lalu di tiap HP lain ketuk " +
-                "HP pemancar dan pilih HP 1. Letakkan tiap HP pemancar di jarak berbeda dari HP 1 dan isi jaraknya di layar Ukur. " +
-                "Satu kali Mulai menghasilkan satu titik data per HP pemancar. Semua HP harus memakai versi SonaLab yang sama."
+            "Bisa, sampai empat HP: satu Pengirim dan tiga Penerima. Satu HP pilih Pengirim, tiap HP lain pilih Penerima lalu " +
+                "menyambung ke Pengirim. Letakkan tiap Penerima di jarak berbeda dan isi jaraknya di HP Pengirim (langkah Suhu & jarak). " +
+                "Satu kali Mulai menghasilkan satu titik data per Penerima. Semua HP harus memakai versi SonaLab yang sama."
         ),
 
         Entri(
             "variasi",
             listOf("variasi frekuensi", "ubah frekuensi bunyi", "kenyaringan bunyi", "apakah frekuensi mempengaruhi kecepatan",
                 "bunyi keras lebih cepat", "durasi chirp"),
-            "Di kartu Variasi bunyi (layar Ukur, HP 1) kamu bisa memilih frekuensi chirp, kenyaringan, dan durasi. Ubah satu hal " +
+            "Di \"Variasi bunyi\" pada langkah Ukur di HP Pengirim, kamu bisa memilih frekuensi chirp, kenyaringan, dan durasi. Ubah satu hal " +
                 "tiap seri pengukuran di beberapa jarak, lalu lihat Perbandingan variasi di layar Hasil. Menurut teori, kecepatan " +
                 "bunyi di udara tidak bergantung pada frekuensi maupun kenyaringan, hanya pada suhu udara. Percobaan ini menguji hal itu."
         ),
@@ -589,7 +589,7 @@ object KnowledgeBase {
         Entri(
             "tur",
             listOf("ulangi tur", "tur aplikasi", "tutorial aplikasi", "perkenalan fitur", "tunjukkan fitur aplikasi"),
-            "Tentu! Aku akan mengajakmu berkeliling lagi: Siapkan, Ukur, Hasil, Laporan, dan cara bertanya padaku."
+            "Tentu! Aku akan mengajakmu berkeliling lagi: Materi, Praktikum (Pengirim dan Penerima), Hasil, Laporan, dan cara bertanya padaku."
         ),
 
         Entri(

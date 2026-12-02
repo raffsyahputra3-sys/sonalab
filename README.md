@@ -12,16 +12,18 @@ Aplikasi ini juga memandu siswa lewat alur ilmiah (siapkan, ukur, analisis, band
 
 ## Tampilan
 
+**Praktikum: pilih peran, lalu ikuti langkah bernomor**
+
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/1-sambutan.png" width="180" alt="Layar sambutan"><br><sub><b>Sambutan</b><br>pengenalan 3 langkah</sub></td>
-    <td align="center"><img src="docs/screenshots/2-siapkan.png" width="180" alt="Layar Siapkan"><br><sub><b>Siapkan</b><br>suhu, peran HP 1 / HP 2, Bluetooth</sub></td>
-    <td align="center"><img src="docs/screenshots/3-ukur.png" width="180" alt="Layar Ukur"><br><sub><b>Ukur</b><br>jarak, mulai, progres rekaman</sub></td>
+    <td align="center"><img src="docs/screenshots/2-pilih-peran.png" width="180" alt="Pilih peran"><br><sub><b>Pilih peran</b><br>Pengirim atau Penerima</sub></td>
+    <td align="center"><img src="docs/screenshots/3-pengirim.png" width="180" alt="Langkah Pengirim"><br><sub><b>Pengirim</b><br>langkah tercentang, suhu & jarak dengan − / +</sub></td>
+    <td align="center"><img src="docs/screenshots/3b-penerima.png" width="180" alt="Langkah Penerima"><br><sub><b>Penerima</b><br>ketuk nama HP Pengirim untuk menyambung</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/4-hasil.png" width="180" alt="Layar Hasil"><br><sub><b>Hasil</b><br>v dari gradien, R², grafik regresi</sub></td>
     <td align="center"><img src="docs/screenshots/5-kak-gelo.png" width="180" alt="Layar Kak Gelo"><br><sub><b>Kak Gelo</b><br>tutor offline dengan avatar</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/1-sambutan.png" width="180" alt="Layar sambutan"><br><sub><b>Sambutan</b><br>saat pertama dibuka</sub></td>
   </tr>
 </table>
 
@@ -178,11 +180,11 @@ HP 1 menjadi **pusat** dan bisa disambungi sampai **tiga HP pemancar** (HP 2, HP
 
 ### Prosedur
 
-1. **Pairing:** pasangkan kedua HP sekali lewat Pengaturan Bluetooth.
-2. **Siapkan:** isi suhu udara. HP 1 menekan *Tunggu sambungan*, HP 2 menekan *Sambung ke HP 1*.
-3. **Atur posisi:** letakkan kedua HP berhadapan pada tinggi yang sama, bagian speaker/mic saling menghadap. Ukur jarak `D` antara speaker/mic kedua HP.
-4. **Ukur:** isi `D` di HP 1 lalu tekan **Mulai**. Kedua HP menghitung mundur 3 detik, merekam sekitar 5 detik, lalu bertukar hasil lewat Bluetooth. Satu titik data `(D, dt)` tercatat otomatis.
-5. **Ulangi** di 4–6 jarak berbeda, misalnya 1, 2, 3, 4, dan 5 m.
+1. **Pilih peran:** buka tab *Praktikum*. Satu HP memilih **Pengirim**, HP lain memilih **Penerima**.
+2. **Ikuti langkah bernomor** di tiap HP: nyalakan Bluetooth dan beri izin, lalu pasangkan HP (sekali saja). Setelah itu, Penerima mengetuk nama HP Pengirim.
+3. **Atur posisi:** letakkan HP berhadapan pada tinggi yang sama, bagian speaker/mic saling menghadap. Ukur jarak `D` dari speaker ke speaker.
+4. **Ukur:** di HP Pengirim, isi suhu dan `D` (tombol − / +), lalu tekan **Mulai**. Semua HP menghitung mundur 3 detik, merekam sekitar 5 detik sambil bergantian berbunyi, lalu bertukar hasil lewat Bluetooth. Satu titik data `(D, dt)` per Penerima tercatat otomatis.
+5. **Ulangi** di 4–6 jarak berbeda. Ketuk saran jarak berikutnya yang muncul, misalnya 1, 2, 3, 4, lalu 5 m.
 6. **Hasil:** baca v, ralat, R², koreksi geometri, dan selisih terhadap teori. Hapus titik yang menyimpang lalu ulangi bila perlu.
 7. **Bagikan CSV** untuk laporan.
 
@@ -260,11 +262,25 @@ Modul **Gelombang Bunyi dan Cepat Rambatnya** berisi 5 tujuan pembelajaran dan 6
 - **Kuis 10 soal** pilihan ganda: jawaban langsung diberi warna benar atau salah beserta pembahasannya, Kak Gelo bereaksi, dan skor terbaik disimpan.
 - Kemajuan baca (bab selesai) dan skor terbaik tampil di kartu modul.
 
-Navigasi bawah mengikuti alur belajar: **Materi → Siapkan → Ukur → Hasil → Laporan**. Kak Gelo bisa dipanggil dari layar mana pun lewat tombol oranye melayang.
+Navigasi bawah mengikuti alur belajar: **Materi → Praktikum → Hasil → Laporan**. Kak Gelo bisa dipanggil dari layar mana pun lewat tombol oranye melayang.
+
+### Praktikum per peran
+
+Di tab **Praktikum**, tiap HP memilih peran, lalu masuk ke halaman sendiri yang berisi langkah bernomor. Langkah yang sudah beres otomatis tercentang hijau, dan langkah berikutnya terbuka sendiri.
+
+| Pengirim (HP utama, satu) | Penerima (HP pasangan, 1–3) |
+|---|---|
+| ① Bluetooth & izin: tombol Nyalakan dan Beri izin | ① Bluetooth & izin |
+| ② Pasangkan HP: nama HP ini ditampilkan, panduan pairing 3 langkah, tombol *Buat HP ini terlihat* | ② Pasangkan HP |
+| ③ Tunggu Penerima: mulai menunggu otomatis, daftar Penerima yang tersambung | ③ Sambungkan ke Pengirim: ketuk nama HP Pengirim dari daftar (HP di atas, earbuds dan sejenisnya diredupkan) |
+| ④ Suhu & jarak: tombol − / + (0,5 m per ketuk), satu kolom jarak per Penerima | ④ Siap diukur: petunjuk posisi HP, status pengukuran, dan hasil yang ikut tersimpan |
+| ⑤ Ukur: tombol Mulai, alur tahap pengirim → penerima, **saran jarak berikutnya** yang bisa dipakai sekali ketuk, variasi bunyi (opsional) | |
+
+Nama peran menunjukkan HP mana yang memulai dan mengatur. Saat mengukur, kedua HP tetap bergantian mengirim dan menerima bunyi (lihat Materi bab 3).
 
 ### Tur terpandu
 
-Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 16 langkah: menu Materi, suhu, HP 1 dan HP pemancar, sambungan Bluetooth, jarak, alur pengirim dan penerima, variasi bunyi, tombol Mulai, pengulangan jarak, hasil dan grafik, laporan, dan cara bertanya. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
+Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 10 langkah: menu Materi, peran Pengirim dan Penerima, langkah bernomor, hasil dan grafik, laporan, dan cara bertanya. Langkah teknis di dalam praktikum (Bluetooth, jarak, Mulai) dipandu langsung oleh halaman tiap peran. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
 
 ### Menyusun laporan praktikum
 
@@ -337,6 +353,7 @@ SONA LAB/
 │       │   ├── Ranging.kt         chirp, FFT, korelasi, deteksi waktu tiba, regresi
 │       │   ├── Bt.kt              tautan Bluetooth Classic (RFCOMM)
 │       │   ├── GrafikView.kt      grafik dt terhadap D + garis regresi
+│       │   ├── AlurPraktikum.kt   langkah bernomor per peran (Pengirim/Penerima), saran jarak
 │       │   ├── Materi.kt          modul pembelajaran: 6 bab, persamaan, contoh soal, kuis
 │       │   ├── IlustrasiView.kt   ilustrasi bergerak (rapatan-regangan, tahap pengirim-penerima)
 │       │   ├── Percobaan.kt       titik data + variasi, protokol pesan Bluetooth, perbandingan variasi
@@ -350,6 +367,7 @@ SONA LAB/
 │       └── test/java/id/sonalab/
 │           ├── MultiHpTest.kt     simulasi 4 HP + 36 kombinasi variasi bunyi, protokol, penyimpanan
 │           ├── MateriTest.kt      struktur modul, kunci kuis diperiksa ulang dengan rumus
+│           ├── AlurPraktikumTest.kt  urutan langkah per peran, input jarak, saran jarak
 │           ├── LaporanTest.kt     hitungan, pemeriksa, penyusun Markdown/HTML laporan
 │           ├── RangingTest.kt     simulasi galat (drift jam, offset, pantulan)
 │           └── TutorTest.kt       akurasi pencocokan, penolakan di luar topik

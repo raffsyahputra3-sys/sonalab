@@ -204,11 +204,11 @@ class Tutor(private val kb: List<Entri> = KnowledgeBase.daftar) {
         return when {
             c.sedangUkur -> emptyList()
             !c.btNyala -> listOf(Aksi("Pengaturan Bluetooth", "pengaturan:bluetooth"))
-            c.peran == 0 -> listOf(Aksi("Jadi HP 1", "aksi:hp1"), Aksi("Jadi HP 2", "aksi:hp2"), Aksi("Cara pairing", "tanya:pair"))
-            !c.tersambung -> listOf(Aksi("Buka Siapkan", "layar:siapkan"), Aksi("Gagal menyambung?", "tanya:gagal_sambung"))
+            c.peran == 0 -> listOf(Aksi("Jadi Pengirim", "aksi:hp1"), Aksi("Jadi Penerima", "aksi:hp2"), Aksi("Cara pairing", "tanya:pair"))
+            !c.tersambung -> listOf(Aksi("Buka Praktikum", "layar:praktikum"), Aksi("Gagal menyambung?", "tanya:gagal_sambung"))
             c.peran == 2 -> if (n >= 4) listOf(Aksi("Buka Hasil", "layar:hasil")) else listOf(Aksi("Posisi HP", "tanya:posisi_hp"))
-            n == 0 && !c.jarakTerisi -> listOf(Aksi("Buka Ukur", "layar:ukur"), Aksi("Cara ukur jarak", "tanya:jarak_ukur"))
-            n < 4 -> listOf(Aksi("Buka Ukur", "layar:ukur"))
+            n == 0 && !c.jarakTerisi -> listOf(Aksi("Buka Praktikum", "layar:praktikum"), Aksi("Cara ukur jarak", "tanya:jarak_ukur"))
+            n < 4 -> listOf(Aksi("Buka Praktikum", "layar:praktikum"))
             else -> listOf(Aksi("Buka Hasil", "layar:hasil"), Aksi("Periksa hasil saya", "tanya:status"))
         }
     }
@@ -218,17 +218,17 @@ class Tutor(private val kb: List<Entri> = KnowledgeBase.daftar) {
     fun langkahBerikut(c: Konteks): String {
         if (c.sedangUkur) return "Pengukuran sedang berjalan. Diam dan jangan sentuh HP sampai status berubah jadi \"Tercatat\"."
         if (!c.btNyala) return "Langkah sekarang: nyalakan Bluetooth di HP ini (Pengaturan > Bluetooth), lalu pair dengan HP satunya."
-        if (c.peran == 0) return "Langkah sekarang: buka layar Siapkan. HP 1 menekan \"Tunggu sambungan\", HP 2 menekan \"Sambung ke HP 1\". Kalau belum pernah pair, lakukan dulu di Pengaturan Bluetooth."
+        if (c.peran == 0) return "Langkah sekarang: buka tab Praktikum. Satu HP pilih Pengirim, HP lain pilih Penerima, lalu ikuti langkah bernomor di masing-masing HP."
         if (!c.tersambung) {
-            return if (c.peran == 1) "Kamu HP 1 dan sedang menunggu. Sekarang di HP 2 tekan \"Sambung ke HP 1\" lalu pilih nama HP ini. Kalau lama tidak tersambung, ketik \"gagal menyambung\"."
-            else "Kamu HP 2 tapi belum tersambung. Pastikan HP 1 sudah menekan \"Tunggu sambungan\" lebih dulu, lalu coba lagi."
+            return if (c.peran == 1) "Kamu Pengirim dan sedang menunggu. Sekarang di HP Penerima buka langkah \"Sambungkan ke Pengirim\" lalu ketuk nama HP ini. Kalau lama tidak tersambung, ketik \"gagal menyambung\"."
+            else "Kamu Penerima tapi belum tersambung. Pastikan HP Pengirim sudah di langkah \"Tunggu Penerima\", lalu ketuk Sambung lagi."
         }
         if (c.peran == 2) {
             val n = c.jarakData.size
-            return if (n < 4) "Tersambung. Sekarang HP 2 cukup menaruh HP menghadap HP 1 dan menunggu; HP 1 yang mengisi jarak dan menekan Mulai. Data baru: $n titik, targetkan 4-6."
+            return if (n < 4) "Tersambung. Sebagai Penerima, cukup letakkan HP menghadap Pengirim dan tunggu; Pengirim yang mengisi jarak dan menekan Mulai. Data baru: $n titik, targetkan 4-6."
             else "Data sudah $n titik. Buka layar Hasil untuk melihat kecepatan bunyi dan grafik."
         }
-        if (!c.jarakTerisi && c.jarakData.isEmpty()) return "Tersambung. Langkah sekarang: letakkan kedua HP berhadapan (sama tinggi), ukur jarak speaker-ke-speaker dengan meteran, isi di layar Ukur, lalu tekan Mulai. Mulai dari jarak dekat, mis. 1 m."
+        if (!c.jarakTerisi && c.jarakData.isEmpty()) return "Tersambung. Langkah sekarang: letakkan HP berhadapan (sama tinggi), ukur jarak speaker-ke-speaker dengan meteran, isi di langkah Suhu & jarak, lalu tekan Mulai. Mulai dari jarak dekat, mis. 1 m."
         val n = c.jarakData.size
         if (n < 4) {
             val berikut = if (c.jarakData.isEmpty()) 1.0 else (c.jarakData.max() + 1.0)

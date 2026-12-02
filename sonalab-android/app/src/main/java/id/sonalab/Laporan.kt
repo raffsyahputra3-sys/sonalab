@@ -101,11 +101,11 @@ object Laporan {
             "Langkah kerja harus berurutan, supaya orang lain bisa mengulang percobaanmu.",
             "Pakai langkah bawaan",
             "1. Memasang SonaLab di kedua ponsel, menyalakan Bluetooth, lalu memasangkan (pair) kedua ponsel.\n" +
-                "2. Mengisi suhu udara ruangan pada layar Siapkan.\n" +
-                "3. Memilih satu ponsel sebagai HP 1 dan ponsel lain sebagai HP 2, lalu menyambungkan keduanya.\n" +
+                "2. Memilih satu ponsel sebagai Pengirim dan ponsel lain sebagai Penerima, lalu menyambungkan Penerima ke Pengirim.\n" +
+                "3. Mengisi suhu udara ruangan pada ponsel Pengirim.\n" +
                 "4. Meletakkan kedua ponsel berhadapan pada ketinggian yang sama.\n" +
-                "5. Mengukur jarak antara speaker kedua ponsel dengan meteran, lalu mengisinya di HP 1.\n" +
-                "6. Menekan Mulai di HP 1 dan menjaga ruangan tetap hening. HP 1 mengirim bunyi lebih dulu sementara HP lain " +
+                "5. Mengukur jarak antara speaker kedua ponsel dengan meteran, lalu mengisinya di ponsel Pengirim.\n" +
+                "6. Menekan Mulai di ponsel Pengirim dan menjaga ruangan tetap hening. Pengirim berbunyi lebih dulu sementara HP lain " +
                 "menerima, lalu peran bertukar secara otomatis sampai setiap HP pernah menjadi pengirim.\n" +
                 "7. Mengulangi langkah 5 dan 6 pada 4 sampai 6 jarak berbeda (bila memakai lebih dari satu HP pemancar, " +
                 "tiap HP diletakkan pada jarak berbeda sehingga satu kali ukur menghasilkan beberapa titik).\n" +
@@ -192,7 +192,7 @@ object Laporan {
     }
 
     fun tabelData(r: Ringkasan): String {
-        if (r.n == 0) return "Belum ada data. Lakukan pengukuran di layar Ukur terlebih dahulu."
+        if (r.n == 0) return "Belum ada data. Lakukan pengukuran di tab Praktikum terlebih dahulu."
         val sb = StringBuilder()
         sb.append("Suhu udara saat percobaan: ${f(r.suhu, 1)} °C\n\n")
         val variasi = Variasi.yangBervariasi(r.data).isNotEmpty()
@@ -289,7 +289,7 @@ object Laporan {
                 return s
             }
             "data" -> {
-                if (r.n == 0) return listOf("Belum ada data pengukuran. Ukur dulu di layar Ukur.")
+                if (r.n == 0) return listOf("Belum ada data pengukuran. Ukur dulu di tab Praktikum.")
                 if (r.n < 4) s.add("Baru ${r.n} titik data. Idealnya 4 sampai 6 jarak berbeda.")
                 return s
             }

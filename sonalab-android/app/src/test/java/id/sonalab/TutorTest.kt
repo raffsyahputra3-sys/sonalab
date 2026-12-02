@@ -126,7 +126,8 @@ class TutorTest {
     @Test
     fun panduDinamisMengikutiKondisi() {
         val belumPair = Konteks(true, 0, false, false, false, emptyList(), null, null, null, null)
-        assertTrue(tutor.langkahBerikut(belumPair).contains("Siapkan"))
+        val awal = tutor.langkahBerikut(belumPair)
+        assertTrue(awal.contains("Praktikum") && awal.contains("Pengirim") && awal.contains("Penerima"))
         val mati = Konteks(false, 0, false, false, false, emptyList(), null, null, null, null)
         assertTrue(tutor.langkahBerikut(mati).contains("Bluetooth"))
         val dataTiga = Konteks(true, 1, true, true, false, listOf(1.0, 2.0, 3.0), null, null, null, null)

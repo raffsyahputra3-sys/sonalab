@@ -53,7 +53,7 @@ import kotlin.math.abs
 
 /**
  * SonaLab (Android asli): ukur kecepatan bunyi dengan dua HP.
- * Layar: Siapkan (Bluetooth + suhu) · Ukur (jarak + Mulai) · Hasil (tabel + grafik regresi).
+ * Layar: Materi · Praktikum (pilih peran Pengirim/Penerima, lalu langkah bernomor) · Hasil · Laporan · Kak Gelo.
  */
 class MainActivity : Activity() {
 
@@ -335,6 +335,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         pembaru.lanjutkanSetelahIzin()
+        // kembali dari Pengaturan Bluetooth / pairing: segarkan centang langkah
+        if (::konten.isInitialized && layar == "praktikum" && !sedangUkur && turIdx < 0) { simpanMasukan(); tampil("praktikum") }
     }
 
     @Deprecated("Deprecated in Java")
@@ -396,41 +398,23 @@ class MainActivity : Activity() {
 
     private val TUR by lazy {
         listOf(
-            LangkahTur("siapkan", null, "Halo, aku Kak Gelo!",
-                "Aku akan menemanimu dari menyiapkan HP sampai laporan praktikum selesai. Ikuti aku sebentar ya, kira-kira dua menit.",
+            LangkahTur("materi", null, "Halo, aku Kak Gelo!",
+                "Aku akan menemanimu dari belajar materi, praktikum dengan HP, sampai laporan selesai. Ikuti aku sebentar ya.",
                 "Avatar.enter(1);" + g("wave", "happy", "hop", 3.5)),
             LangkahTur("materi", "materi_modul", "Belajar dulu di Materi",
-                "Di menu Materi ada enam bab singkat lengkap dengan persamaan, ilustrasi bergerak, contoh soal, dan kuis. Baca dulu supaya praktikummu lebih bermakna.",
+                "Ada enam bab singkat dengan persamaan, ilustrasi bergerak, contoh soal, dan kuis. Baca dulu supaya praktikummu lebih bermakna.",
                 g("pointUp", "happy", "nod")),
-            LangkahTur("siapkan", "suhu", "Isi suhu ruangan",
-                "Kecepatan bunyi bergantung pada suhu udara. Isi suhu ruangan di sini. Angka ini dipakai untuk menghitung v teori sebagai pembanding.",
+            LangkahTur("praktikum", "peran_pengirim", "Satu HP jadi Pengirim",
+                "Di tab Praktikum, pilih peran tiap HP. Pengirim adalah HP utama: menunggu sambungan, mengisi suhu dan jarak, lalu menekan Mulai.",
                 g("pointUp")),
-            LangkahTur("siapkan", "hp1", "Satu HP jadi HP 1",
-                "Siapkan dua HP yang sama-sama memasang SonaLab. Di HP pertama, ketuk kartu HP 1. HP inilah yang nanti mengisi jarak dan menekan Mulai.",
-                g("pointUp", "happy", "nod")),
-            LangkahTur("siapkan", "hp2", "HP lain jadi pemancar",
-                "Di HP lain, ketuk kartu ini lalu pilih nama HP 1 dari daftar. Boleh sampai tiga HP pemancar sekaligus. Kalau nama HP 1 belum muncul, pasangkan dulu di Pengaturan Bluetooth.",
+            LangkahTur("praktikum", "peran_penerima", "HP lain jadi Penerima",
+                "Penerima cukup menyambung ke Pengirim lalu diletakkan berhadapan. Boleh sampai tiga Penerima sekaligus, masing-masing di jarak berbeda.",
                 g("explain")),
-            LangkahTur("siapkan", "bt", "Cek sambungan",
-                "Kalau titiknya hijau dan tertulis Tersambung, kedua HP sudah siap. Ketuk baris ini kapan saja untuk membuka Pengaturan Bluetooth.",
-                g("think", "thinking", "nod")),
-            LangkahTur("ukur", "jarak", "Ukur jaraknya",
-                "Letakkan HP berhadapan dan sama tinggi. Ukur jarak dari speaker HP 1 ke speaker tiap HP pemancar dengan meteran, lalu isi di sini dalam meter.",
-                g("pointUp")),
-            LangkahTur("ukur", "alur", "Pengirim dan penerima",
-                "Tiap HP bergantian menjadi pengirim, sementara HP lain menjadi penerima. Waktu dari semua tahap dijumlahkan, sehingga selisih jam antar-HP saling menghapus.",
-                g("explain")),
-            LangkahTur("ukur", "variasi", "Coba variasi bunyi",
-                "Di HP 1 kamu bisa mengubah frekuensi, kenyaringan, dan durasi bunyi. Ubah satu hal tiap seri, lalu bandingkan kecepatan bunyinya di layar Hasil.",
-                g("think", "thinking", "nod")),
-            LangkahTur("ukur", "mulai", "Tekan Mulai, lalu hening",
-                "Tekan tombol ini di HP 1. Kedua HP akan berbunyi bergantian. Jangan bicara dan jangan sentuh HP selama delapan detik.",
-                g("shrug", "surprised", "shake", 3.0)),
-            LangkahTur("ukur", "titik", "Ulangi di beberapa jarak",
-                "Satu jarak belum cukup. Geser HP lalu ulangi di empat sampai enam jarak berbeda, misalnya 1, 2, 3, 4, dan 5 meter.",
+            LangkahTur("praktikum", "peran_info", "Ikuti langkah bernomor",
+                "Setelah memilih peran, kamu dipandu langkah demi langkah: Bluetooth, memasangkan HP, menyambung, mengisi jarak, lalu mengukur. Langkah yang selesai tercentang hijau sendiri.",
                 g("thumbs", "happy", "nod")),
             LangkahTur("hasil", "v", "Kecepatan bunyi dari grafik",
-                "SonaLab menghitung kecepatan bunyi dari kemiringan garis waktu tempuh terhadap jarak, jadi lebih teliti daripada sekali ukur.",
+                "Ulangi pengukuran di empat sampai enam jarak. SonaLab menghitung kecepatan bunyi dari kemiringan grafik, jadi lebih teliti daripada sekali ukur.",
                 g("explain")),
             LangkahTur("hasil", "grafik", "Titik harus segaris",
                 "Titik yang baik membentuk garis lurus, dengan R² mendekati 1. Kalau ada titik melenceng, hapus lalu ukur ulang jarak itu.",
@@ -442,11 +426,10 @@ class MainActivity : Activity() {
                 "Kalau semua bagian sudah lengkap, buka pratinjau lalu ketuk Salin, dan tempel di Word atau Google Docs.",
                 g("pointUp")),
             LangkahTur("tutor", "tanya", "Tanya aku kapan saja",
-                "Bingung di langkah mana pun? Ketuk tombol oranye di pojok kanan bawah untuk memanggilku, lalu ketik pertanyaanmu. Tur ini bisa diulang dari sini. Selamat praktikum!",
+                "Bingung di langkah mana pun? Ketuk tombol oranye di pojok kanan bawah untuk memanggilku, lalu ketik pertanyaanmu. Selamat praktikum!",
                 g("cheer", "happy", "hop", 3.0)),
         )
     }
-
     private var turIdx = -1
     private var turView: TurView? = null
     private var turKartu: LinearLayout? = null
@@ -633,7 +616,9 @@ class MainActivity : Activity() {
     }
 
     // ---------- navigasi ----------
-    private fun tampil(id: String) {
+    private fun tampil(idMinta: String) {
+        // "siapkan" & "ukur" (nama lama, masih dipakai tombol aksi tutor/materi) -> layar Praktikum
+        val id = if (idMinta == "siapkan" || idMinta == "ukur") "praktikum" else idMinta
         layar = id
         statusTv = null
         tutorTanya = null
@@ -648,7 +633,7 @@ class MainActivity : Activity() {
         pratinjauWeb = null
         konten.addView(
             when (id) {
-                "ukur" -> layarUkur()
+                "praktikum" -> layarPraktikum()
                 "hasil" -> layarHasil()
                 "tutor" -> layarTutor()
                 "laporan" -> layarLaporan()
@@ -657,7 +642,7 @@ class MainActivity : Activity() {
                 "bab" -> layarBab()
                 "kuis" -> layarKuis()
                 "sambutan" -> layarSambutan()
-                else -> layarSiapkan()
+                else -> layarMateri()
             }
         )
         // Kak Gelo: tombol melayang di semua layar kecuali layar tutor itu sendiri
@@ -676,8 +661,7 @@ class MainActivity : Activity() {
         nav.removeAllViews()
         listOf(
             Triple("materi", "Materi", R.drawable.ic_book),
-            Triple("siapkan", "Siapkan", R.drawable.ic_home),
-            Triple("ukur", "Ukur", R.drawable.ic_wave),
+            Triple("praktikum", "Praktikum", R.drawable.ic_wave),
             Triple("hasil", "Hasil", R.drawable.ic_chart),
             Triple("laporan", "Laporan", R.drawable.ic_doc),
         ).forEach { (k, label, res) ->
@@ -735,6 +719,7 @@ class MainActivity : Activity() {
             bunyi = Ranging.Bunyi(it[0], it[1], it[2].toInt(), it[3])
         }
         for (k in 1..Ranging.MAKS_PEMANCAR) sp.getString("jarak_$k", null)?.let { jarakPer[k] = it }
+        peranUI = sp.getString("peran_ui", null)
         jarakTeks = jarakPer[1] ?: ""
     }
 
@@ -813,126 +798,13 @@ class MainActivity : Activity() {
         return kol
     }
 
-    // ---------- layar Siapkan (dashboard) ----------
-    private fun kartuKontrol(res: Int, label: String, nilai: View, sakelarNyala: Boolean?, klik: (() -> Unit)?) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = kaca()
-        setPadding(dp(16), dp(14), dp(14), dp(14))
-        val atas = baris(ikon(res, if (sakelarNyala == true) AKSEN else TEKS, 24), spasi(berat = 1f))
-        if (sakelarNyala != null) atas.addView(sakelar(sakelarNyala))
-        addView(atas)
-        addView(tv(label, 13.5f, warna = TEKS_REDUP).apply { setPadding(0, dp(14), 0, dp(2)) })
-        addView(nilai)
-        if (klik != null) { isClickable = true; setOnClickListener { klik() } }
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
-    }
-
-    private fun putuskan() {
-        bt?.batal()
-        bt = null
-        peran = 0
-        statusBt = "Belum tersambung."
-        tampil(layar)
-    }
-
-    private fun layarSiapkan(): View {
-        suhuEt = masukanBesar(suhu.toString(), "27").apply { minEms = 2 }
-        jarakEts.clear()
-        val vt = Ranging.vTeori(suhu)
-        val kol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(14), dp(20), dp(76)) // ruang untuk tombol Kak Gelo melayang
-        }
-        // kepala: merek, bantuan (lingkaran putih), Kak Gelo
-        kol.addView(baris(
-            kotakIkon(R.drawable.ic_wave, AKSEN), spasi(10), tv("SonaLab", 15f, true), spasi(berat = 1f),
-            tombolBulat(R.drawable.ic_help, putih = true, deskripsi = "Pandu aku") { simpanMasukan(); bantuanCepat("pandu") },
-            spasi(10),
-            tombolBulat(R.drawable.ic_chat, putih = false, deskripsi = "Kak Gelo") { simpanMasukan(); tampil("tutor") },
-        ))
-        kol.addView(tv("Dua HP", 30f, tipis = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(18), 0, dp(4)) })
-        kol.addView(barisStatus(tengah = true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
-
-        // dua kolom: kartu kontrol | visual perangkat
-        val kiri = kolom(
-            kartuKontrol(R.drawable.ic_thermo, "Suhu udara",
-                baris(suhuEt!!, tv(" \u00B0C", 18f, warna = TEKS_REDUP, tipis = true)), null, null).apply { tag = "sorot:suhu" },
-            kartuKontrol(R.drawable.ic_bluetooth, "HP 1 (pusat)",
-                tv(if (peran == 1 && (bt?.jumlah ?: 0) > 0) "${bt?.jumlah} HP pemancar" else "Tunggu sambungan", 15f), peran == 1) { simpanMasukan(); jadiHp1() }
-                .apply { tag = "sorot:hp1" },
-            kartuKontrol(R.drawable.ic_phone, if (peran == 2 && slotSaya > 0) "HP ${slotSaya + 1}" else "HP pemancar",
-                tv("Sambung ke HP 1", 15f), peran == 2) { simpanMasukan(); jadiHp2() }
-                .apply { tag = "sorot:hp2" },
-        )
-        val kanan = FrameLayout(this).apply {
-            background = kaca()
-            addView(PerangkatView(this@MainActivity, PerangkatView.SATU_HP), FrameLayout.LayoutParams(-1, -1).apply {
-                setMargins(dp(10), dp(14), dp(10), dp(14))
-            })
-        }
-        kol.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(kiri, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(kanan, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                leftMargin = dp(12); bottomMargin = dp(12)
-            })
-        })
-
-        // baris sambungan (seperti "Casting to ...")
-        val st = tv(statusBt, 15f, true)
-        statusTv = st
-        val kartuBt = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = kaca()
-            setPadding(dp(14), dp(14), dp(16), dp(14))
-            addView(baris(
-                kotakIkon(R.drawable.ic_bluetooth), spasi(12),
-                LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    addView(tv("Status Bluetooth", 12f, warna = TEKS_REDUP))
-                    addView(st)
-                }.also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
-                ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20),
-            ).apply {
-                isClickable = true
-                setOnClickListener { bukaIntent(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
-            })
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-            tag = "sorot:bt"
-        }
-        kol.addView(kartuBt)
-        if (peran != 0) {
-            kol.addView(tv("Putuskan", 14f, true).apply {
-                setPadding(dp(18), dp(9), dp(18), dp(9))
-                background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(AKSEN) }
-                isClickable = true
-                setOnClickListener { putuskan() }
-            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10); leftMargin = dp(56) })
-        }
-
-        // teori + lanjut
-        kol.addView(kartu(
-            baris(tv("v teori", 13.5f, warna = TEKS_REDUP), spasi(berat = 1f), tv("%.1f m/s".format(vt), 20f, tipis = true)),
-            tv("Pada %.1f \u00B0C, udara kering. Hanya pembanding, hasil ukurmu tidak diubah.".format(suhu), 12.5f, warna = TEKS_REDUP)
-                .apply { setPadding(0, dp(6), 0, 0) },
-            tombol("Lanjut ke Ukur", utama = true) { simpanMasukan(); tampil("ukur") },
-        ).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(16) })
-        kol.addView(tv("Jangan dekatkan speaker ke telinga.", 12f, warna = TEKS_REDUP).apply {
-            gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(4))
-        })
-        kol.addView(tv("Versi ${pembaru.versiTerpasang}  ·  Periksa pembaruan", 12f, warna = TEKS_REDUP).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(14))
-            isClickable = true
-            setOnClickListener { pembaru.cekManual() }
-        }, LinearLayout.LayoutParams(-1, -2))
-        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
-    }
-
     // ---------- izin ----------
     private fun izinDiperlukan(): Array<String> {
         val l = arrayListOf(Manifest.permission.RECORD_AUDIO)
-        if (Build.VERSION.SDK_INT >= 31) l.add(Manifest.permission.BLUETOOTH_CONNECT)
+        if (Build.VERSION.SDK_INT >= 31) {
+            l.add(Manifest.permission.BLUETOOTH_CONNECT)
+            l.add(Manifest.permission.BLUETOOTH_ADVERTISE) // untuk "Buat HP ini terlihat"
+        }
         return l.toTypedArray()
     }
 
@@ -971,10 +843,7 @@ class MainActivity : Activity() {
 
     private fun setStatusBt(s: String) {
         statusBt = s
-        when {
-            layar == "siapkan" -> { simpanMasukan(); tampil("siapkan") }
-            layar == "ukur" && !sedangUkur -> { simpanMasukan(); tampil("ukur") }
-        }
+        if (layar == "praktikum" && !sedangUkur) { simpanMasukan(); tampil("praktikum") }
     }
 
     private fun btSiap(): BluetoothAdapter? {
@@ -994,25 +863,7 @@ class MainActivity : Activity() {
         val a = btSiap() ?: return@denganIzin
         peran = 1
         siapkanLink().tunggu(a)
-        tampil("siapkan")
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun jadiHp2() = denganIzin {
-        val a = btSiap() ?: return@denganIzin
-        val terpasang = a.bondedDevices.toList()
-        if (terpasang.isEmpty()) {
-            Toast.makeText(this, "Belum ada HP terpasang. Pair dulu di Pengaturan Bluetooth.", Toast.LENGTH_LONG).show()
-            return@denganIzin
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Pilih HP 1")
-            .setItems(terpasang.map { it.name ?: it.address }.toTypedArray()) { _, i ->
-                peran = 2
-                siapkanLink().sambung(a, terpasang[i])
-                tampil("siapkan")
-            }
-            .show()
+        tampil("praktikum")
     }
 
     private fun terimaPesan(dari: Int, baris: String) {
@@ -1057,7 +908,7 @@ class MainActivity : Activity() {
             gagalMitra[slot] = "terputus"
             cekSelesai()
         }
-        if (!sedangUkur && (layar == "siapkan" || layar == "ukur")) { simpanMasukan(); tampil(layar) }
+        if (!sedangUkur && layar == "praktikum") { simpanMasukan(); tampil(layar) }
     }
 
     // ---------- layar Ukur ----------
@@ -1067,146 +918,489 @@ class MainActivity : Activity() {
     private var progresSisa: View? = null
     private var mulaiUkurMs = 0L
 
-    private fun layarUkur(): View {
-        suhuEt = null
-        jarakEts.clear()
+    // ---------- layar Praktikum: pilih peran, lalu langkah bernomor per peran ----------
+    /** "pengirim" | "penerima" | null (belum memilih). */
+    private var peranUI: String? = null
+    /** Langkah yang dibuka manual oleh pengguna (selain langkah aktif). */
+    private var langkahDibuka: String? = null
+
+    private fun izinLengkap() = izinDiperlukan().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+    @SuppressLint("MissingPermission")
+    private fun terpasang(): List<android.bluetooth.BluetoothDevice> =
+        try { if (izinLengkap()) adapter?.bondedDevices?.toList().orEmpty() else emptyList() } catch (_: Exception) { emptyList() }
+
+    @SuppressLint("MissingPermission")
+    private fun namaHpIni(): String = try { if (izinLengkap()) adapter?.name ?: "HP ini" else "HP ini" } catch (_: Exception) { "HP ini" }
+
+    private fun keadaanAlur(): AlurPraktikum.Keadaan {
+        val penerima = bt?.daftar()?.map { it.first }.orEmpty()
+        return AlurPraktikum.Keadaan(
+            btNyala = adapter?.isEnabled == true,
+            izinOk = izinLengkap(),
+            jumlahTerpasang = terpasang().size,
+            peran = peran,
+            tersambung = bt?.tersambung == true,
+            jumlahPenerima = if (peran == 1) penerima.size else 0,
+            jarakOk = penerima.isNotEmpty() && penerima.all { AlurPraktikum.bacaJarak(jarakPer[it]) != null },
+            nData = data.size,
+        )
+    }
+
+    private fun pilihPeran(p: String?) {
+        if (p != peranUI) {
+            bt?.batal(); bt = null; peran = 0; slotSaya = 0
+            statusBt = "Belum tersambung."
+        }
+        peranUI = p
+        langkahDibuka = null
+        spL().edit().putString("peran_ui", p).apply()
+        tampil("praktikum")
+    }
+
+    private fun putuskan() {
+        bt?.batal(); bt = null; peran = 0; slotSaya = 0
+        statusBt = "Belum tersambung."
+        tampil("praktikum")
+    }
+
+    private fun layarPraktikum(): View =
+        if (peranUI == null || turIdx >= 0) layarPilihPeran() else layarLangkah(peranUI == "pengirim")
+
+    private fun layarPilihPeran(): View {
+        suhuEt = null; jarakEts.clear()
         val kol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(14), dp(20), dp(76)) // ruang untuk tombol Kak Gelo melayang
+            setPadding(dp(20), dp(14), dp(20), dp(76))
+        }
+        kol.addView(tv("SONALAB", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.12f })
+        kol.addView(tv("Praktikum", 30f, tipis = true))
+        kol.addView(tv("Siapkan dua HP (boleh sampai empat). Pilih peran HP ini:", 14f, warna = TEKS_REDUP)
+            .apply { setPadding(0, dp(4), 0, dp(16)) })
+
+        fun kartuPeran(judul: String, sub: String, poin: List<String>, ikonRes: Int, utama: Boolean, tagS: String, klik: () -> Unit) =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = if (utama) GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(AKSEN_LEMBUT, AKSEN)).apply { cornerRadius = dp(28).toFloat() }
+                else kaca(radius = 28)
+                setPadding(dp(20), dp(18), dp(20), dp(18))
+                addView(baris(
+                    FrameLayout(this@MainActivity).apply {
+                        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (utama) 0x33FFFFFF else 0x14FFFFFF) }
+                        addView(ikon(ikonRes, TEKS, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+                        layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
+                    },
+                    spasi(14),
+                    kolom(tv(judul, 22f, true), tv(sub, 13f, warna = if (utama) 0xE6FFFFFF.toInt() else TEKS_REDUP))
+                        .also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                    ikon(R.drawable.ic_arrow_right, TEKS, 24),
+                ))
+                addView(kolom().apply {
+                    setPadding(0, dp(12), 0, 0)
+                    poin.forEach { addView(tv("•  $it", 13.5f, warna = if (utama) TEKS else 0xFFD5D6DA.toInt()).apply { setPadding(0, dp(2), 0, dp(2)) }) }
+                })
+                isClickable = true
+                setOnClickListener { klik() }
+                tag = tagS
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+            }
+
+        kol.addView(kartuPeran("Pengirim", "HP utama · cukup satu",
+            listOf("Menunggu Penerima menyambung", "Mengisi suhu dan jarak", "Menekan Mulai dan menyimpan hasil"),
+            R.drawable.ic_volume, true, "sorot:peran_pengirim") { pilihPeran("pengirim") })
+        kol.addView(kartuPeran("Penerima", "HP pasangan · 1 sampai 3 HP",
+            listOf("Menyambung ke Pengirim", "Diletakkan berhadapan dengan Pengirim", "Tidak perlu mengisi apa pun"),
+            R.drawable.ic_mic, false, "sorot:peran_penerima") { pilihPeran("penerima") })
+
+        kol.addView(kartu(
+            baris(ikon(R.drawable.ic_help, AKSEN, 20), spasi(10), tv("Kenapa keduanya berbunyi?", 15f, true)),
+            tv("Saat mengukur, Pengirim dan Penerima bergantian mengirim dan menerima bunyi supaya selisih jam kedua HP saling menghapus. " +
+                "Nama peran menunjukkan HP mana yang memulai dan mengatur.", 13f, warna = TEKS_REDUP).apply { setPadding(0, dp(6), 0, 0); setLineSpacing(0f, 1.2f) },
+        ).apply { tag = "sorot:peran_info" })
+        if (data.isNotEmpty()) {
+            kol.addView(tombol("Lihat hasil (${data.size} titik)") { tampil("hasil") })
+        }
+        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+    }
+
+    private fun layarLangkah(pengirim: Boolean): View {
+        suhuEt = null; jarakEts.clear()
+        barisTahap.clear(); statusTv = null; progresIsi = null; progresSisa = null; ikonMulai = null; perangkatView = null
+        val k = keadaanAlur()
+        // Pengirim: begitu Bluetooth & izin siap, langsung mulai menunggu Penerima
+        if (pengirim && peran != 1 && k.btNyala && k.izinOk) main.post { if (layar == "praktikum" && peranUI == "pengirim" && peran != 1) jadiHp1() }
+        val langkah = if (pengirim) AlurPraktikum.pengirim(k) else AlurPraktikum.penerima(k)
+        val aktif = AlurPraktikum.aktif(langkah)
+
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(76))
         }
         kol.addView(baris(
-            tv("Ukur", 30f, tipis = true), spasi(berat = 1f),
-            tombolBulat(R.drawable.ic_volume, putih = false, deskripsi = "Atur volume") { jalankanAksi("volume") },
-            spasi(10),
-            tombolBulat(R.drawable.ic_help, putih = true, deskripsi = "Bantuan") {
-                simpanMasukan()
-                bantuanCepat(
-                    when {
-                        statusUkur.contains("tidak terdeteksi") -> "tidak_terdeteksi"
-                        statusUkur.contains("terputus") || statusUkur.contains("HP lain gagal") -> "gagal_sambung"
-                        statusUkur.contains("tidak masuk akal") -> "berubah_ubah"
-                        else -> "pandu"
-                    }
-                )
+            pil("‹ Ganti peran", false) {
+                if (bt?.tersambung == true) {
+                    AlertDialog.Builder(this).setTitle("Ganti peran?").setMessage("Sambungan Bluetooth akan diputus.")
+                        .setPositiveButton("Ganti") { _, _ -> pilihPeran(null) }.setNegativeButton("Batal", null).show()
+                } else pilihPeran(null)
             },
+            spasi(berat = 1f),
+            tombolBulat(R.drawable.ic_volume, putih = false, ukuran = 42, deskripsi = "Atur volume") { jalankanAksi("volume") },
+            spasi(8),
+            tombolBulat(R.drawable.ic_help, putih = true, ukuran = 42, deskripsi = "Bantuan") { simpanMasukan(); bantuanCepat("pandu") },
         ))
-        kol.addView(barisStatus(tengah = false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        kol.addView(baris(
+            FrameLayout(this).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (pengirim) AKSEN else 0x1FFFFFFF) }
+                addView(ikon(if (pengirim) R.drawable.ic_volume else R.drawable.ic_mic, TEKS, 24), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+                layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
+            },
+            spasi(12),
+            kolom(
+                tv(if (pengirim) "Pengirim" else if (slotSaya > 0) "Penerima · HP ${slotSaya + 1}" else "Penerima", 28f, tipis = true),
+                barisStatus(tengah = false),
+            ),
+        ).apply { setPadding(0, dp(14), 0, dp(14)) })
 
-        val pv = PerangkatView(this, PerangkatView.DUA_HP).apply { aktif = sedangUkur }
-        perangkatView = pv
-        kol.addView(pv, LinearLayout.LayoutParams(-1, dp(190)).apply { topMargin = dp(8); bottomMargin = dp(8) })
-
-        // jarak: satu baris per HP pemancar yang tersambung (diisi di HP 1)
-        val kartuJarak = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = kaca()
-            setPadding(dp(14), dp(12), dp(16), dp(12))
-            tag = "sorot:jarak"
-        }
-        if (peran == 2) {
-            kartuJarak.addView(baris(kotakIkon(R.drawable.ic_ruler), spasi(12),
-                kolom(tv("Jarak speaker ke speaker", 12f, warna = TEKS_REDUP), tv("Diisi di HP 1", 17f, tipis = true))))
-        } else {
-            val pemancar = bt?.daftar()?.takeIf { it.isNotEmpty() } ?: listOf(1 to "")
-            pemancar.forEachIndexed { i, (slot, nama) ->
-                val et = masukanBesar(jarakPer[slot] ?: "", "2.000")
-                jarakEts[slot] = et
-                val label = "Jarak HP 1 ↔ HP ${slot + 1}" + if (nama.isNotEmpty()) " ($nama)" else ""
-                kartuJarak.addView(baris(
-                    if (i == 0) kotakIkon(R.drawable.ic_ruler) else spasi(44), spasi(12),
-                    kolom(tv(label, 12f, warna = TEKS_REDUP), baris(et, tv(" m", 18f, warna = TEKS_REDUP, tipis = true)))
-                        .also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
-                ).apply { if (i > 0) setPadding(0, dp(10), 0, 0) })
-            }
-            if ((bt?.jumlah ?: 0) in 1 until Ranging.MAKS_PEMANCAR && peran == 1) {
-                kartuJarak.addView(tv("Bisa ditambah sampai ${Ranging.MAKS_PEMANCAR} HP pemancar: di HP lain ketuk HP 2 di layar Siapkan.",
-                    12f, warna = TEKS_REDUP).apply { setPadding(dp(56), dp(10), 0, 0) })
-            }
-        }
-        kol.addView(kartuJarak, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-
-        // alur pengirim -> penerima
-        kol.addView(kartuAlur(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-
-        // variasi bunyi
-        kol.addView(kartuVariasi(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-
-        // jumlah data
+        // kemajuan langkah
         kol.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = kaca()
-            setPadding(dp(14), dp(12), dp(16), dp(12))
-            addView(kotakIkon(R.drawable.ic_chart))
-            addView(kolom(
-                tv("Titik data", 12f, warna = TEKS_REDUP),
-                tv("${data.size} titik \u00B7 target 4\u20136 jarak", 15f, true),
-            ).apply { setPadding(dp(12), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20))
-            isClickable = true
-            setOnClickListener { simpanMasukan(); tampil("hasil") }
-            tag = "sorot:titik"
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+            setPadding(0, 0, 0, dp(14))
+            langkah.forEachIndexed { i, l ->
+                addView(View(this@MainActivity).apply {
+                    background = GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(if (l.selesai) HIJAU else if (i == aktif) AKSEN else 0x26FFFFFF) }
+                }, LinearLayout.LayoutParams(0, dp(5), 1f).apply { rightMargin = dp(4) })
+            }
+        })
 
-        // panel oranye "sedang berjalan" (seperti panel Now Playing)
-        val st = tv(statusUkur, 15f, true, TEKS)
+        langkah.forEachIndexed { i, l ->
+            val buka = i == aktif || l.id == langkahDibuka
+            val lingkaran = tv(if (l.selesai) "✓" else "${i + 1}", 14f, true, if (l.selesai) BG2 else TEKS).apply {
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    when { l.selesai -> setColor(HIJAU); i == aktif -> { setColor(0x33FF5A1F); setStroke(dp(2), AKSEN) }; else -> setColor(0x14FFFFFF) }
+                }
+            }
+            val kartuL = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = if (i == aktif) GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(0x0FFFFFFF); setStroke(dp(1), 0x66FF5A1F) } else kaca()
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                alpha = if (i > aktif && !l.selesai) 0.6f else 1f
+                tag = "sorot:langkah_${l.id}"
+            }
+            kartuL.addView(baris(
+                lingkaran.also { it.layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)) }, spasi(12),
+                kolom(tv(l.judul, 15.5f, true), tv(l.ringkas, 12.5f, warna = if (l.selesai) HIJAU else TEKS_REDUP))
+                    .also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20).apply { rotation = if (buka) 90f else 0f },
+            ).apply {
+                isClickable = true
+                setOnClickListener { simpanMasukan(); langkahDibuka = if (buka && i != aktif) null else l.id; tampil("praktikum") }
+            })
+            if (buka) {
+                val badan = kolom().apply { setPadding(0, dp(12), 0, 0) }
+                isiLangkah(l.id, pengirim, k, badan)
+                kartuL.addView(badan)
+            }
+            kol.addView(kartuL, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        }
+        setProgres(if (sedangUkur) progresSekarang() else if (statusUkur.startsWith("Tercatat")) 1f else 0f)
+        sorotTahap(-1)
+        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+    }
+
+    private fun teksLangkah(teks: String) = tv(teks, 14f, warna = 0xFFD5D6DA.toInt()).apply { setLineSpacing(0f, 1.25f); setPadding(0, 0, 0, dp(8)) }
+
+    private fun barisCek(label: String, ok: Boolean, tombolLabel: String?, aksi: () -> Unit) = baris(
+        tv(if (ok) "✓" else "!", 14f, true, if (ok) HIJAU else AKSEN).apply { gravity = Gravity.CENTER; minWidth = dp(24) },
+        spasi(8),
+        tv(label, 14f).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+        if (!ok && tombolLabel != null) pil(tombolLabel, true) { aksi() } else spasi(0),
+    ).apply { setPadding(0, dp(6), 0, dp(6)) }
+
+    /** Isi kartu tiap langkah. */
+    @SuppressLint("MissingPermission")
+    private fun isiLangkah(id: String, pengirim: Boolean, k: AlurPraktikum.Keadaan, badan: LinearLayout) {
+        when (id) {
+            "izin" -> {
+                badan.addView(barisCek("Bluetooth " + if (k.btNyala) "menyala" else "mati", k.btNyala, "Nyalakan") {
+                    denganIzin { bukaIntent(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
+                })
+                badan.addView(barisCek("Izin mikrofon & perangkat sekitar", k.izinOk, "Beri izin") {
+                    denganIzin { tampil("praktikum") }
+                })
+                if (adapter == null) badan.addView(teksLangkah("HP ini tidak punya Bluetooth, jadi tidak bisa dipakai untuk praktikum ini."))
+            }
+            "pasang" -> {
+                badan.addView(teksLangkah("Kedua HP harus dipasangkan (pair) sekali saja. Setelah itu langkah ini selalu tercentang."))
+                badan.addView(kartuNamaHp())
+                listOf(
+                    "Di salah satu HP, buka Pengaturan Bluetooth.",
+                    "Ketuk \"Pasangkan perangkat baru\", lalu pilih nama HP yang lain.",
+                    "Pastikan kode angka di kedua HP sama, lalu ketuk Pasangkan di keduanya.",
+                ).forEachIndexed { i, s -> badan.addView(tv("${i + 1}.  $s", 14f, warna = 0xFFD5D6DA.toInt()).apply { setPadding(0, dp(3), 0, dp(3)) }) }
+                badan.addView(teksLangkah("Kalau nama HP tidak muncul di daftar, ketuk \"Buat HP ini terlihat\" di HP yang lain.").apply { setPadding(0, dp(8), 0, dp(4)) })
+                badan.addView(baris(
+                    pil("Buka Pengaturan Bluetooth", true) { bukaIntent(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+                    spasi(8),
+                    pil("Buat HP ini terlihat", false) {
+                        denganIzin { bukaIntent(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)) }
+                    },
+                ))
+                val daftar = terpasang()
+                if (daftar.isNotEmpty()) {
+                    badan.addView(tv("Sudah terpasang: " + daftar.joinToString(", ") { it.name ?: it.address }, 12.5f, warna = HIJAU)
+                        .apply { setPadding(0, dp(10), 0, 0) })
+                }
+            }
+            "tunggu" -> {
+                badan.addView(kartuNamaHp())
+                badan.addView(teksLangkah("HP ini sedang menunggu. Di setiap HP Penerima, buka Praktikum → Penerima → Sambungkan, lalu pilih nama di atas.")
+                    .apply { setPadding(0, dp(10), 0, dp(8)) })
+                val tersambung = bt?.daftar().orEmpty()
+                if (tersambung.isEmpty()) {
+                    badan.addView(PerangkatView(this, PerangkatView.DUA_HP).apply { aktif = true }, LinearLayout.LayoutParams(-1, dp(120)))
+                    badan.addView(tv("Menunggu Penerima…", 14f, true, AKSEN_LEMBUT).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
+                    if (peran != 1) badan.addView(pil("Mulai menunggu", true) { jadiHp1() })
+                } else {
+                    tersambung.forEach { (slot, nama) ->
+                        badan.addView(barisCek("HP ${slot + 1} · $nama", true, null) {})
+                    }
+                    if (tersambung.size < Ranging.MAKS_PEMANCAR) {
+                        badan.addView(tv("Boleh menambah Penerima lain (maks. ${Ranging.MAKS_PEMANCAR}).", 12.5f, warna = TEKS_REDUP).apply { setPadding(0, dp(4), 0, 0) })
+                    }
+                    badan.addView(tombol("Lanjut isi jarak  ›", utama = true) { langkahDibuka = null; tampil("praktikum") })
+                }
+            }
+            "jarak" -> {
+                badan.addView(kartuSuhu())
+                val penerima = bt?.daftar().orEmpty()
+                if (penerima.isEmpty()) {
+                    badan.addView(teksLangkah("Sambungkan minimal satu Penerima dulu (langkah 3)."))
+                } else {
+                    badan.addView(tv("JARAK SPEAKER KE SPEAKER", 11.5f, true, TEKS_REDUP).apply { letterSpacing = 0.08f; setPadding(0, dp(14), 0, dp(2)) })
+                    badan.addView(tv("Letakkan HP berhadapan, sama tinggi. Ukur dengan meteran dari speaker Pengirim ke speaker tiap Penerima. Mulai dari sekitar 1 m.",
+                        12.5f, warna = TEKS_REDUP).apply { setLineSpacing(0f, 1.2f); setPadding(0, 0, 0, dp(6)) })
+                    penerima.forEach { (slot, nama) -> badan.addView(barisJarak(slot, nama)) }
+                    badan.addView(tombol("Simpan & lanjut ke Ukur  ›", utama = true) {
+                        simpanMasukan()
+                        val kurang = penerima.filter { AlurPraktikum.bacaJarak(jarakPer[it.first]) == null }
+                        if (kurang.isNotEmpty()) Toast.makeText(this, "Isi jarak HP ${kurang.first().first + 1} dulu.", Toast.LENGTH_SHORT).show()
+                        else { langkahDibuka = null; tampil("praktikum") }
+                    })
+                }
+            }
+            "ukur" -> {
+                val penerima = bt?.daftar().orEmpty()
+                // ringkasan jarak + ubah cepat
+                penerima.forEach { (slot, nama) -> badan.addView(barisJarak(slot, nama)) }
+                badan.addView(panelUkur(pengirim = true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(8) })
+                badan.addView(tv("Semua HP diam & hening selama ${DURASI_REKAM_S + HITUNG_MUNDUR_S} detik setelah Mulai.", 12f, warna = TEKS_REDUP)
+                    .apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
+                // saran jarak berikutnya
+                if (!sedangUkur && data.isNotEmpty() && penerima.isNotEmpty()) {
+                    val (slot, _) = penerima.first()
+                    val saran = AlurPraktikum.saranJarak(data.map { it[0] })
+                    badan.addView(LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0x1434C759) }
+                        setPadding(dp(14), dp(12), dp(12), dp(12))
+                        addView(tv("Berikutnya: geser HP ${slot + 1} ke ± ${Laporan.f(saran, 1)} m, ukur dengan meteran, lalu Mulai lagi.",
+                            13.5f).apply { setLineSpacing(0f, 1.2f) }, LinearLayout.LayoutParams(0, -2, 1f))
+                        addView(pil("Pakai ${Laporan.f(saran, 1)} m", true) {
+                            jarakPer[slot] = AlurPraktikum.tulisJarak(saran); simpanData(); tampil("praktikum")
+                        })
+                    }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+                }
+                badan.addView(kartuAlur(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+                badan.addView(lipatan("Variasi bunyi (opsional)", kartuVariasi()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+                badan.addView(baris(
+                    tv("${data.size} titik tercatat", 14f, true).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                    pil("Lihat hasil  ›", false) { simpanMasukan(); tampil("hasil") },
+                ).apply { setPadding(0, dp(12), 0, 0) })
+            }
+            "sambung" -> {
+                if (peran == 2 && bt?.tersambung == true) {
+                    badan.addView(barisCek("Tersambung" + if (slotSaya > 0) " sebagai HP ${slotSaya + 1}" else "", true, null) {})
+                    badan.addView(pil("Putuskan", false) { putuskan() })
+                } else {
+                    badan.addView(teksLangkah("Pastikan HP Pengirim sudah membuka langkah \"Tunggu Penerima\". Lalu ketuk nama HP Pengirim:"))
+                    val daftar = terpasang()
+                    if (daftar.isEmpty()) {
+                        badan.addView(teksLangkah("Belum ada HP terpasang. Selesaikan langkah 2 dulu."))
+                    }
+                    // HP di atas; earbuds, speaker, jam tangan dsb. di bawah dan diredupkan
+                    fun hp(d: android.bluetooth.BluetoothDevice) = try {
+                        d.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.PHONE
+                    } catch (_: Exception) { true }
+                    daftar.sortedBy { if (hp(it)) 0 else 1 }.forEach { dev ->
+                        val bukanHp = !hp(dev)
+                        badan.addView(LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            background = kaca(radius = 18)
+                            setPadding(dp(14), dp(12), dp(14), dp(12))
+                            alpha = if (bukanHp) 0.55f else 1f
+                            addView(kotakIkon(R.drawable.ic_phone))
+                            addView(kolom(tv(dev.name ?: "Tanpa nama", 15f, true),
+                                tv(if (bukanHp) "bukan HP" else dev.address, 11.5f, warna = TEKS_REDUP))
+                                .apply { setPadding(dp(12), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                            addView(pil("Sambung", true) { sambungKe(dev) })
+                            isClickable = true
+                            setOnClickListener { sambungKe(dev) }
+                        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+                    }
+                    if (peran == 2) badan.addView(tv(statusBt, 13f, warna = AKSEN_LEMBUT).apply { setPadding(0, dp(6), 0, 0) })
+                }
+            }
+            "siap" -> {
+                listOf(
+                    "Letakkan HP ini berhadapan dengan HP Pengirim, sama tinggi.",
+                    "Jarak diukur dan diisi di HP Pengirim, bukan di sini.",
+                    "Setelah Pengirim menekan Mulai: jangan sentuh HP dan jaga ruangan hening.",
+                    "Hasil otomatis tersimpan juga di HP ini.",
+                ).forEach { badan.addView(barisPoin(it, 14f)) }
+                badan.addView(panelUkur(pengirim = false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+                badan.addView(kartuAlur(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+                badan.addView(baris(
+                    tv("${data.size} titik tersimpan di HP ini", 14f, true).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                    pil("Lihat hasil  ›", false) { tampil("hasil") },
+                ).apply { setPadding(0, dp(12), 0, 0) })
+            }
+        }
+    }
+
+    /** Nama HP ini: yang harus dipilih di HP lain. */
+    private fun kartuNamaHp() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0x14FF5A1F); setStroke(dp(1), 0x55FF5A1F) }
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        addView(tv("NAMA HP INI", 11f, true, AKSEN_LEMBUT).apply { letterSpacing = 0.08f })
+        addView(tv(namaHpIni(), 20f, true).apply { setPadding(0, dp(2), 0, 0) })
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+    }
+
+    private fun kartuSuhu(): View {
+        val et = masukanBesar(Laporan.f(suhu, 1).replace(',', '.'), "27").apply { minEms = 2 }
+        suhuEt = et
+        fun ubah(dd: Double) { simpanMasukan(); suhu = Math.round((suhu + dd) * 10) / 10.0; et.setText(Laporan.f(suhu, 1).replace(',', '.')); simpanData() }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = kaca(radius = 18)
+            setPadding(dp(16), dp(10), dp(10), dp(10))
+            addView(kolom(tv("Suhu ruangan", 12f, warna = TEKS_REDUP), baris(et, tv(" °C", 18f, warna = TEKS_REDUP, tipis = true))),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            addView(tombolGeser("−") { ubah(-1.0) })
+            addView(spasi(6))
+            addView(tombolGeser("+") { ubah(1.0) })
+        }
+    }
+
+    private fun tombolGeser(label: String, klik: () -> Unit) = tv(label, 22f, true).apply {
+        gravity = Gravity.CENTER
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x1AFFFFFF); setStroke(dp(1), 0x26FFFFFF) }
+        isClickable = true
+        setOnClickListener { klik() }
+        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+    }
+
+    /** Baris jarak satu Penerima: [−] [angka] m [+]. */
+    private fun barisJarak(slot: Int, nama: String): View {
+        val et = masukanBesar(jarakPer[slot] ?: "", "1.00")
+        jarakEts[slot] = et
+        fun ubah(arah: Int) {
+            val baru = AlurPraktikum.geser(AlurPraktikum.bacaJarak(et.text.toString()), arah)
+            et.setText(AlurPraktikum.tulisJarak(baru)); jarakPer[slot] = et.text.toString(); simpanData()
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = kaca(radius = 18)
+            setPadding(dp(16), dp(10), dp(10), dp(10))
+            addView(kolom(
+                tv("Ke HP ${slot + 1}" + if (nama.isNotEmpty()) " · $nama" else "", 12f, warna = TEKS_REDUP).apply {
+                    maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                },
+                baris(et, tv(" m", 18f, warna = TEKS_REDUP, tipis = true)),
+            ), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(tombolGeser("−") { ubah(-1) })
+            addView(spasi(6))
+            addView(tombolGeser("+") { ubah(1) })
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+        }
+    }
+
+    /** Kartu yang bisa dibuka-tutup. */
+    private fun lipatan(judul: String, isi: View): View {
+        isi.visibility = View.GONE
+        val chev = ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20)
+        return kolom(
+            baris(tv(judul, 14.5f, true).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }, chev).apply {
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                isClickable = true
+                setOnClickListener {
+                    val buka = isi.visibility != View.VISIBLE
+                    isi.visibility = if (buka) View.VISIBLE else View.GONE
+                    chev.rotation = if (buka) 90f else 0f
+                }
+            },
+            isi,
+        )
+    }
+
+    /** Panel oranye pengukuran: status, progres, tombol Mulai (hanya Pengirim). */
+    private fun panelUkur(pengirim: Boolean): View {
+        val st = tv(if (!pengirim && !sedangUkur && !statusUkur.startsWith("Tercatat") && !statusUkur.startsWith("Selang"))
+            "Menunggu Pengirim menekan Mulai…" else statusUkur, 15f, true, TEKS)
         statusTv = st
         val isi = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(2).toFloat(); setColor(TEKS) } }
         val sisa = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(2).toFloat(); setColor(0x55FFFFFF) } }
         progresIsi = isi; progresSisa = sisa
         val kenop = View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(TEKS) } }
-        val jalur = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(isi, LinearLayout.LayoutParams(0, dp(3), 0.001f))
-            addView(kenop, LinearLayout.LayoutParams(dp(12), dp(12)))
-            addView(sisa, LinearLayout.LayoutParams(0, dp(3), 1f))
-        }
-        val tengah = tombolBulat(if (sedangUkur) R.drawable.ic_stop else R.drawable.ic_play, putih = true, ukuran = 64,
-            deskripsi = "Mulai atau hentikan") { tekanMulai() }
-        tengah.setColorFilter(AKSEN)
-        tengah.tag = "sorot:mulai"
-        ikonMulai = tengah
-        val panel = LinearLayout(this).apply {
+        val pv = PerangkatView(this, PerangkatView.DUA_HP).apply { aktif = sedangUkur }
+        perangkatView = pv
+        return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(AKSEN_LEMBUT, AKSEN)).apply {
-                cornerRadius = dp(28).toFloat()
-            }
-            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(AKSEN_LEMBUT, AKSEN)).apply { cornerRadius = dp(26).toFloat() }
+            setPadding(dp(18), dp(14), dp(18), dp(16))
+            tag = "sorot:panel"
             addView(baris(
                 ikon(R.drawable.ic_wave, TEKS, 22), spasi(12),
-                kolom(tv(if (peran == 2) "PENGUKURAN \u00B7 DIMULAI DARI HP 1" else "PENGUKURAN", 11f, warna = 0xCCFFFFFF.toInt()).apply {
-                    letterSpacing = 0.08f
-                }, st).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                kolom(tv(if (pengirim) "PENGUKURAN" else "PENGUKURAN · DIMULAI DARI PENGIRIM", 11f, warna = 0xCCFFFFFF.toInt()).apply { letterSpacing = 0.08f }, st)
+                    .also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
             ))
-            addView(jalur, LinearLayout.LayoutParams(-1, dp(14)).apply { topMargin = dp(14) })
-            addView(baris(
-                ImageView(this@MainActivity).apply {
-                    setImageResource(R.drawable.ic_stop); setColorFilter(TEKS)
-                    contentDescription = "Batal"
-                    setPadding(dp(12), dp(12), dp(12), dp(12))
-                    isClickable = true
-                    setOnClickListener { if (sedangUkur) { bt?.kirim("BATAL"); batalUkur("Dibatalkan.") } }
-                    layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
-                },
-                spasi(berat = 1f), tengah, spasi(berat = 1f),
-                ImageView(this@MainActivity).apply {
-                    setImageResource(R.drawable.ic_chart); setColorFilter(TEKS)
-                    contentDescription = "Buka hasil"
-                    setPadding(dp(11), dp(11), dp(11), dp(11))
-                    isClickable = true
-                    setOnClickListener { simpanMasukan(); tampil("hasil") }
-                    layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
-                },
-            ).apply { setPadding(0, dp(10), 0, 0) })
+            addView(pv, LinearLayout.LayoutParams(-1, dp(96)).apply { topMargin = dp(6) })
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(isi, LinearLayout.LayoutParams(0, dp(3), 0.001f))
+                addView(kenop, LinearLayout.LayoutParams(dp(12), dp(12)))
+                addView(sisa, LinearLayout.LayoutParams(0, dp(3), 1f))
+            }, LinearLayout.LayoutParams(-1, dp(14)).apply { topMargin = dp(6) })
+            if (pengirim) {
+                val tengah = tombolBulat(if (sedangUkur) R.drawable.ic_stop else R.drawable.ic_play, putih = true, ukuran = 64,
+                    deskripsi = "Mulai atau hentikan") { tekanMulai() }
+                tengah.setColorFilter(AKSEN)
+                tengah.tag = "sorot:mulai"
+                ikonMulai = tengah
+                addView(baris(spasi(berat = 1f), tengah, spasi(berat = 1f)).apply { setPadding(0, dp(10), 0, 0) })
+                addView(tv(if (sedangUkur) "Ketuk untuk membatalkan" else "Ketuk untuk Mulai", 12f, warna = 0xDDFFFFFF.toInt())
+                    .apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) }, LinearLayout.LayoutParams(-1, -2))
+            }
         }
-        kol.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-        kol.addView(tv("Semua HP diam & hening selama ${DURASI_REKAM_S + HITUNG_MUNDUR_S} detik setelah Mulai.", 12f, warna = TEKS_REDUP).apply {
-            gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(12))
-        })
-        setProgres(if (sedangUkur) progresSekarang() else if (statusUkur.startsWith("Tercatat")) 1f else 0f)
-        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
     }
+
+    @SuppressLint("MissingPermission")
+    private fun sambungKe(dev: android.bluetooth.BluetoothDevice) = denganIzin {
+        val a = btSiap() ?: return@denganIzin
+        peran = 2
+        statusBt = "Menyambung ke ${dev.name ?: dev.address}…"
+        siapkanLink().sambung(a, dev)
+        tampil("praktikum")
+    }
+
 
     private val barisTahap = ArrayList<TextView>()
 
@@ -1314,7 +1508,7 @@ class MainActivity : Activity() {
         simpanMasukan()
         when {
             sedangUkur -> { bt?.kirim("BATAL"); batalUkur("Dibatalkan.") }
-            peran != 1 -> Toast.makeText(this, "Mulai ditekan di HP 1.", Toast.LENGTH_SHORT).show()
+            peran != 1 -> Toast.makeText(this, "Mulai ditekan di HP Pengirim.", Toast.LENGTH_SHORT).show()
             else -> mintaMulai()
         }
     }
@@ -1393,7 +1587,8 @@ class MainActivity : Activity() {
         jarakAktif = jarak
         hasilSaya = null
         hasilMitra.clear(); gagalMitra.clear()
-        tampil("ukur") // bangun ulang agar kartu Alur memuat semua HP yang ikut putaran ini
+        langkahDibuka = null
+        tampil("praktikum") // bangun ulang agar kartu Alur memuat semua HP yang ikut putaran ini
 
         for (i in 0 until HITUNG_MUNDUR_S) {
             main.postDelayed({ if (sedangUkur) setStatusUkur("Bersiap... ${HITUNG_MUNDUR_S - i}") }, i * 1000L)
@@ -1613,8 +1808,8 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Belum ada data untuk dibagikan.", Toast.LENGTH_SHORT).show()
             } else bagikan()
             kode == "aksi:tur" -> mulaiTur()
-            kode == "aksi:hp1" -> jadiHp1()
-            kode == "aksi:hp2" -> jadiHp2()
+            kode == "aksi:hp1" -> pilihPeran("pengirim")
+            kode == "aksi:hp2" -> pilihPeran("penerima")
             kode.startsWith("tanya:") -> {
                 val id = kode.removePrefix("tanya:")
                 val f = tutorTanya
