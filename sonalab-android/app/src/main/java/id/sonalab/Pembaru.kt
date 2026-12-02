@@ -1,7 +1,6 @@
 package id.sonalab
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -71,7 +70,7 @@ class Pembaru(private val act: Activity) {
 
     /** Dipanggil dari tombol "Periksa pembaruan". */
     fun cekManual() {
-        Toast.makeText(act, "Memeriksa pembaruan...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(act, "Memeriksa pembaruan…", Toast.LENGTH_SHORT).show()
         cek(manual = true)
     }
 
@@ -81,13 +80,13 @@ class Pembaru(private val act: Activity) {
             main.post {
                 if (act.isFinishing) return@post
                 if (r == null) {
-                    if (manual) Toast.makeText(act, "Tidak bisa memeriksa. Pastikan ada internet.", Toast.LENGTH_LONG).show()
+                    if (manual) info("Tidak bisa memeriksa", "Pastikan HP tersambung ke internet, lalu coba lagi. Pengukuran tetap bisa dipakai tanpa internet.")
                     return@post
                 }
                 sp.edit().putLong(SP_TERAKHIR, System.currentTimeMillis()).apply()
                 when {
                     !lebihBaru(r.versi, versiTerpasang) ->
-                        if (manual) Toast.makeText(act, "SonaLab sudah versi terbaru ($versiTerpasang).", Toast.LENGTH_LONG).show()
+                        if (manual) info("Sudah versi terbaru", "SonaLab $versiTerpasang adalah versi terbaru.")
                     !manual && sp.getString(SP_LEWATI, "") == r.versi -> Unit
                     else -> tawarkan(r)
                 }
@@ -123,15 +122,42 @@ class Pembaru(private val act: Activity) {
     }
 
     private fun tawarkan(r: Rilis) {
-        val mb = if (r.ukuran > 0) " (%.1f MB)".format(r.ukuran / 1048576.0) else ""
-        val catatan = r.catatan.take(600).ifBlank { "Perbaikan dan peningkatan." }
-        AlertDialog.Builder(act)
-            .setTitle("SonaLab ${r.versi} tersedia")
-            .setMessage("Versi terpasang: $versiTerpasang$mb\n\n$catatan\n\nData pengukuranmu tetap tersimpan.")
-            .setPositiveButton("Perbarui") { _, _ -> mulaiPasang(r) }
-            .setNegativeButton("Nanti", null)
-            .setNeutralButton("Lewati versi ini") { _, _ -> sp.edit().putString(SP_LEWATI, r.versi).apply() }
-            .show()
+        val mb = if (r.ukuran > 0) " · %.1f MB".format(r.ukuran / 1048576.0) else ""
+        val catatan = Gaya.polos(r.catatan).take(700).ifBlank { "Perbaikan dan peningkatan." }
+        Gaya.dialog(
+            act, "SonaLab ${r.versi} tersedia",
+            "Versi terpasang $versiTerpasang$mb\n\n$catatan\n\nData pengukuranmu tetap tersimpan.",
+            listOf(
+                Gaya.Tombol("Perbarui sekarang", Gaya.Jenis.UTAMA) { mulaiPasang(r) },
+                Gaya.Tombol("Nanti", Gaya.Jenis.BIASA),
+                Gaya.Tombol("Lewati versi ini", Gaya.Jenis.TEKS) { sp.edit().putString(SP_LEWATI, r.versi).apply() },
+            ),
+            label = "PEMBARUAN",
+        ).show()
+    }
+
+    private var dialogUnduh: android.app.Dialog? = null
+    private var progresUnduh: Gaya.Progres? = null
+
+    private fun tampilkanUnduhan(r: Rilis) {
+        val p = Gaya.Progres(act)
+        p.set(0f, "Menyiapkan unduhan…")
+        progresUnduh = p
+        dialogUnduh = Gaya.dialog(
+            act, "Mengunduh SonaLab ${r.versi}",
+            "Setelah selesai, Android akan meminta konfirmasi. Ketuk Pasang.",
+            emptyList(), label = "PEMBARUAN", isi = p.view, bisaBatal = false,
+        ).also { it.show() }
+    }
+
+    private fun tutupUnduhan() {
+        try { dialogUnduh?.dismiss() } catch (_: Exception) {}
+        dialogUnduh = null; progresUnduh = null
+    }
+
+    /** Pesan singkat bertema (pengganti Toast untuk hasil pemeriksaan manual). */
+    private fun info(judul: String, pesan: String) {
+        Gaya.dialog(act, judul, pesan, listOf(Gaya.Tombol("Oke", Gaya.Jenis.UTAMA)), label = "PEMBARUAN").show()
     }
 
     /** Dipanggil dari onResume: lanjutkan bila pengguna baru saja memberi izin "pasang aplikasi". */
@@ -145,21 +171,32 @@ class Pembaru(private val act: Activity) {
 
     private fun mulaiPasang(r: Rilis) {
         if (Build.VERSION.SDK_INT >= 26 && !act.packageManager.canRequestPackageInstalls()) {
-            tertunda = r
-            Toast.makeText(act, "Izinkan SonaLab memasang pembaruan, lalu kembali ke app.", Toast.LENGTH_LONG).show()
-            try {
-                act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${act.packageName}")))
-            } catch (e: Exception) {
-                tertunda = null
-            }
+            Gaya.dialog(
+                act, "Izinkan pemasangan",
+                "Android perlu izinmu agar SonaLab boleh memasang versi barunya. Di layar berikutnya, aktifkan " +
+                    "\"Izinkan dari sumber ini\", lalu tekan Kembali. Pembaruan akan berlanjut otomatis.",
+                listOf(
+                    Gaya.Tombol("Buka pengaturan", Gaya.Jenis.UTAMA) {
+                        tertunda = r
+                        try {
+                            act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${act.packageName}")))
+                        } catch (e: Exception) {
+                            tertunda = null
+                        }
+                    },
+                    Gaya.Tombol("Batal", Gaya.Jenis.TEKS),
+                ),
+                label = "PEMBARUAN",
+            ).show()
             return
         }
-        Toast.makeText(act, "Mengunduh SonaLab ${r.versi}...", Toast.LENGTH_LONG).show()
+        tampilkanUnduhan(r)
         daftarkanPenerima()
         Thread {
             val galat = try { unduhKeInstaller(r); null } catch (e: Exception) { e.message ?: "unduhan gagal" }
-            if (galat != null) main.post {
-                Toast.makeText(act, "Pembaruan gagal: $galat", Toast.LENGTH_LONG).show()
+            main.post {
+                tutupUnduhan()
+                if (galat != null) info("Pembaruan gagal", "Unduhan terhenti ($galat). Periksa internet lalu coba lagi.")
             }
         }.start()
     }
@@ -180,12 +217,29 @@ class Pembaru(private val act: Activity) {
             k.setRequestProperty("User-Agent", "SonaLab-Android")
             k.instanceFollowRedirects = true
             if (k.responseCode != 200) throw IllegalStateException("server menjawab ${k.responseCode}")
+            val total = if (r.ukuran > 0) r.ukuran else k.contentLengthLong
             k.inputStream.use { masuk ->
-                sesi.openWrite("sonalab.apk", 0, if (r.ukuran > 0) r.ukuran else -1).use { keluar ->
-                    masuk.copyTo(keluar, 64 * 1024)
+                sesi.openWrite("sonalab.apk", 0, if (total > 0) total else -1).use { keluar ->
+                    val buf = ByteArray(64 * 1024)
+                    var n = 0L
+                    var terakhir = 0L
+                    while (true) {
+                        val r0 = masuk.read(buf)
+                        if (r0 < 0) break
+                        keluar.write(buf, 0, r0)
+                        n += r0
+                        val kini = System.currentTimeMillis()
+                        if (kini - terakhir > 150) {
+                            terakhir = kini
+                            val f = if (total > 0) n.toFloat() / total else 0f
+                            val ket = if (total > 0) "%.1f dari %.1f MB".format(n / 1048576.0, total / 1048576.0) else "%.1f MB".format(n / 1048576.0)
+                            main.post { progresUnduh?.set(f, ket) }
+                        }
+                    }
                     sesi.fsync(keluar)
                 }
             }
+            main.post { progresUnduh?.set(1f, "Selesai, membuka pemasang…") }
             k.disconnect()
             val niat = Intent(AKSI_STATUS).setPackage(act.packageName)
             val bendera = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
@@ -211,7 +265,8 @@ class Pembaru(private val act: Activity) {
                     PackageInstaller.STATUS_SUCCESS -> Unit // app diganti versi baru
                     else -> {
                         val pesan = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
-                        Toast.makeText(act, "Pembaruan dibatalkan atau gagal. $pesan", Toast.LENGTH_LONG).show()
+                        tutupUnduhan()
+                        if (!act.isFinishing) info("Pembaruan dibatalkan", "Versi lama tetap terpasang dan datamu aman. $pesan".trim())
                     }
                 }
             }

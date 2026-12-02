@@ -1039,8 +1039,10 @@ class MainActivity : Activity() {
         kol.addView(baris(
             pil("‹ Ganti peran", false) {
                 if (bt?.tersambung == true) {
-                    AlertDialog.Builder(this).setTitle("Ganti peran?").setMessage("Sambungan Bluetooth akan diputus.")
-                        .setPositiveButton("Ganti") { _, _ -> pilihPeran(null) }.setNegativeButton("Batal", null).show()
+                    Gaya.dialog(this, "Ganti peran?", "Sambungan Bluetooth dengan HP lain akan diputus.", listOf(
+                        Gaya.Tombol("Ganti peran", Gaya.Jenis.UTAMA) { pilihPeran(null) },
+                        Gaya.Tombol("Batal", Gaya.Jenis.TEKS),
+                    ), label = "PRAKTIKUM").show()
                 } else pilihPeran(null)
             },
             spasi(berat = 1f),
@@ -1829,13 +1831,13 @@ class MainActivity : Activity() {
     /** Pop-up bantuan cepat tanpa meninggalkan layar. */
     private fun bantuanCepat(id: String) {
         val j = tutor.jawabId(id, buatKonteks())
-        val b = AlertDialog.Builder(this).setTitle(tutor.judul(id)).setMessage(j.teks)
+        val tombol = ArrayList<Gaya.Tombol>()
         j.aksi.firstOrNull { !it.kode.startsWith("tanya:") && it.kode != "layar:$layar" }?.let { a ->
-            b.setPositiveButton(a.label) { _, _ -> jalankanAksi(a.kode) }
+            tombol.add(Gaya.Tombol(a.label, Gaya.Jenis.UTAMA) { jalankanAksi(a.kode) })
         }
-        b.setNeutralButton("Tanya Tutor") { _, _ -> bukaTutorId(id) }
-        b.setNegativeButton("Tutup", null)
-        b.show()
+        tombol.add(Gaya.Tombol("Tanya Kak Gelo", if (tombol.isEmpty()) Gaya.Jenis.UTAMA else Gaya.Jenis.BIASA) { bukaTutorId(id) })
+        tombol.add(Gaya.Tombol("Tutup", Gaya.Jenis.TEKS))
+        Gaya.dialog(this, tutor.judul(id), j.teks, tombol, label = "BANTUAN KAK GELO").show()
     }
 
     private fun labelPilihan(kode: String) = when {
@@ -2174,6 +2176,20 @@ class MainActivity : Activity() {
             addView(pil("Mulai", true) { kuisIdx = 0; kuisSkor = 0; kuisPilihan = -1; tampil("kuis") })
             tag = "sorot:materi_kuis"
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(12) })
+
+        // versi aplikasi + periksa pembaruan manual
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = kaca(radius = 20)
+            setPadding(dp(16), dp(12), dp(12), dp(12))
+            addView(kolom(
+                tv("SonaLab ${pembaru.versiTerpasang}", 14.5f, true),
+                tv("Pembaruan dicek otomatis saat ada internet", 12f, warna = TEKS_REDUP),
+            ), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(pil("Periksa pembaruan", false) { pembaru.cekManual() })
+            tag = "sorot:versi"
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
         js("Avatar.gesture('explain','happy',null,3)")
         return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
@@ -2627,10 +2643,10 @@ class MainActivity : Activity() {
                         }
                     }
                     if (et.text.isNotBlank() && et.text.toString() != baru) {
-                        AlertDialog.Builder(this).setTitle("Ganti isi bagian ini?")
-                            .setMessage("Tulisanmu di bagian ${b.judul} akan diganti.")
-                            .setPositiveButton("Ganti") { _, _ -> pasang() }
-                            .setNegativeButton("Batal", null).show()
+                        Gaya.dialog(this, "Ganti isi bagian ini?", "Tulisanmu di bagian ${b.judul} akan diganti.", listOf(
+                            Gaya.Tombol("Ganti", Gaya.Jenis.UTAMA) { pasang() },
+                            Gaya.Tombol("Batal", Gaya.Jenis.TEKS),
+                        ), label = "LAPORAN").show()
                     } else pasang()
                 }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) })
             }
@@ -2681,10 +2697,10 @@ class MainActivity : Activity() {
             addView(tv("AI merapikan bahasa laporanmu dari data dan tulisanmu sendiri, lalu menyusunnya jadi file Word (.docx) siap kumpul.",
                 13f, warna = TEKS_REDUP).apply { setLineSpacing(0f, 1.15f) })
             addView(tombol("Segera hadir") {
-                AlertDialog.Builder(this@MainActivity).setTitle("Ekspor Word dengan AI")
-                    .setMessage("Fitur ini sedang disiapkan: pembayaran QRIS otomatis dan server AI yang aman. " +
-                        "Sementara itu, laporan lengkap tetap bisa disalin gratis lewat tombol Pratinjau & salin laporan.")
-                    .setPositiveButton("Oke", null).show()
+                Gaya.dialog(this@MainActivity, "Ekspor Word dengan AI",
+                    "Fitur ini sedang disiapkan: pembayaran QRIS otomatis dan server AI yang aman. " +
+                        "Sementara itu, laporan lengkap tetap bisa disalin gratis lewat tombol Pratinjau & salin laporan.",
+                    listOf(Gaya.Tombol("Oke", Gaya.Jenis.UTAMA)), label = "PREMIUM").show()
             })
             tag = "sorot:lap_premium"
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(16) })
