@@ -157,8 +157,10 @@
   API untuk dipakai di aplikasimu:
     Avatar.speak(teks)                 // bicara (TTS browser) + mulut & badan bergerak
     Avatar.stop()
-    Avatar.setPose('idle'|'wave'|'point'|'cheer'|'explain', detikOpsional)
+    Avatar.setPose('idle'|'wave'|'point'|'cheer'|'explain'|'think'|'thumbs'|'clap'|'pointUp'|'shrug', detikOpsional)
     Avatar.setExpression('happy'|'surprised'|'thinking')
+    Avatar.move('hop'|'nod'|'shake'|'sway', detik)   Avatar.enter(1|-1)
+    Avatar.gesture(pose, ekspresi, gerak, detik)
     Avatar.setMouth(0..1 | null)       // kontrol mulut manual, null = otomatis
     Avatar.lipSyncAudio(audioElement)  // mulut mengikuti amplitudo audio
 */
@@ -175,7 +177,21 @@ const POSES = {
   explain:t=>({l1:36+Math.sin(t*3)*10, l2:-80+Math.sin(t*3+1)*15, r1:-36-Math.sin(t*3+2)*10,r2:80+Math.sin(t*3+3)*15}),
   wave:   t=>({l1:6,l2:4,r1:-155,r2:-18+Math.sin(t*11)*26}),
   point:  t=>({l1:6,l2:4,r1:-125,r2:-3}),
-  cheer:  t=>({l1:165+Math.sin(t*8)*7,l2:8,r1:-165-Math.sin(t*8)*7,r2:-8})
+  cheer:  t=>({l1:165+Math.sin(t*8)*7,l2:8,r1:-165-Math.sin(t*8)*7,r2:-8}),
+  // gestur tambahan untuk tur & bimbingan
+  think:  t=>({l1:-18,l2:-62,r1:75,r2:100+Math.sin(t*5)*4}),            // tangan kanan di dagu
+  thumbs: t=>({l1:15,l2:152+Math.sin(t*6)*5,r1:-6,r2:-4}),               // jempol (lengan kiri naik)
+  clap:   t=>({l1:-25,l2:-70-Math.abs(Math.sin(t*9))*14,r1:25,r2:70+Math.abs(Math.sin(t*9))*14}),
+  pointUp:t=>({l1:130,l2:12+Math.sin(t*4)*4,r1:-6,r2:-4}),               // menunjuk ke kiri atas (ke isi layar)
+  shrug:  t=>({l1:42,l2:-108,r1:-42,r2:108})
+};
+
+// gerakan badan: offset (x, y) rig, rotasi kepala ekstra
+const MOVES = {
+  hop:   t=>({x:0, y:-Math.abs(Math.sin(t*9))*22, head:0}),
+  nod:   t=>({x:0, y:0, head:0, headY:Math.sin(t*10)*5}),
+  shake: t=>({x:0, y:0, head:Math.sin(t*12)*9}),
+  sway:  t=>({x:Math.sin(t*3)*10, y:0, head:Math.sin(t*3)*3}),
 };
 
 const EXPR = {
@@ -185,7 +201,9 @@ const EXPR = {
 };
 
 const state = {pose:'idle',expr:'happy',speaking:false,audioPlaying:false,manual:null,
-  sylT:0,gap:0,vis:VIS.M,sylScale:1,blinkT:2,blinkPh:0,px:0,py:0,analyser:null,buf:null,poseTO:0};
+  sylT:0,gap:0,vis:VIS.M,sylScale:1,blinkT:2,blinkPh:0,px:0,py:0,analyser:null,buf:null,poseTO:0,
+  move:null,moveTO:0,enterX:0};
+const mv = {x:0,y:0,head:0,headY:0};
 const cur = {l1:6,l2:4,r1:-6,r2:-4,smile:9,eye:1,bl_dy:-2,bl_a:-3,br_dy:-2,br_a:3,bo:0,bw:24,lx:0,ly:0,mo:0,mw:24,ring:0};
 
 // bentuk busur gelombang di samping kepala
@@ -271,12 +289,17 @@ function frame(now){
   $('armR1').setAttribute('transform',`translate(306,334) rotate(${cur.r1})`);
   $('armR2').setAttribute('transform',`translate(0,70) rotate(${cur.r2})`);
 
+  const M = state.move && MOVES[state.move] ? MOVES[state.move](t) : {x:0,y:0,head:0};
+  const km2=Math.min(1,dt*10);
+  mv.x=lerp(mv.x,M.x||0,km2); mv.y=lerp(mv.y,M.y||0,km2*1.6); mv.head=lerp(mv.head,M.head||0,km2); mv.headY=lerp(mv.headY,M.headY||0,km2);
+  state.enterX=lerp(state.enterX,0,Math.min(1,dt*3.2));
+  const walk=Math.abs(state.enterX)>4?-Math.abs(Math.sin(t*12))*8:0;
   const bob=Math.sin(t*2)*2.5;
-  $('rig').setAttribute('transform',`translate(0,${bob})`);
+  $('rig').setAttribute('transform',`translate(${mv.x+state.enterX},${bob+mv.y+walk})`);
   const breath=1+Math.sin(t*2)*.006;
   $('torsoG').setAttribute('transform',`translate(200,420) scale(1,${breath}) translate(-200,-420)`);
-  const tilt=Math.sin(t*1.3)*1.4+(talking?Math.sin(t*3.1)*2.2:0)+cur.lx*3;
-  $('headG').setAttribute('transform',`translate(0,${Math.sin(t*2+.6)*1.5}) rotate(${tilt},200,250)`);
+  const tilt=Math.sin(t*1.3)*1.4+(talking?Math.sin(t*3.1)*2.2:0)+cur.lx*3+mv.head;
+  $('headG').setAttribute('transform',`translate(0,${Math.sin(t*2+.6)*1.5+mv.headY}) rotate(${tilt},200,250)`);
 
   const cs=1+cur.mo*.1+(talking?Math.sin(t*18)*.025:0);
   $('cupL').setAttribute('transform',`translate(152,352) scale(${cs}) translate(-152,-352)`);
@@ -327,6 +350,20 @@ const Avatar = {
     if(sec) state.poseTO=setTimeout(()=>{state.pose='idle';},sec*1000);
   },
   setExpression(name){ if(EXPR[name]) state.expr=name; },
+  // gerakan badan: 'hop' | 'nod' | 'shake' | 'sway', berhenti sendiri setelah detik tertentu
+  move(name,sec){
+    if(!MOVES[name]) return;
+    state.move=name; clearTimeout(state.moveTO);
+    state.moveTO=setTimeout(()=>{state.move=null;},(sec||1.2)*1000);
+  },
+  // masuk berjalan dari samping (dari kanan bila dari>0)
+  enter(dari){ state.enterX=(dari===undefined?1:dari)>0?320:-320; },
+  // satu panggilan untuk gestur lengkap: pose + ekspresi + gerak
+  gesture(pose,expr,move,sec){
+    if(expr) Avatar.setExpression(expr);
+    if(pose) Avatar.setPose(pose,sec||3);
+    if(move) Avatar.move(move,Math.min(sec||3,1.6));
+  },
   // dipanggil dari Kotlin: mulut bergerak selama TextToSpeech Android berbicara
   talkStart(){ clearTimeout(silentTO); startTalk(); },
   talkStop(){ stopTalk(); },

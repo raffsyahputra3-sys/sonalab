@@ -200,13 +200,31 @@ Kak Gelo adalah asisten belajar yang **berjalan sepenuhnya offline**, tanpa API,
 
 - **Avatar animasi:** dari `gelo-avatar.html` (SVG dan JavaScript murni), ditampilkan lewat WebView. Ekspresi dan pose mengikuti jawaban: melambai saat menyapa, berpikir saat tidak paham, menunjuk saat ada tombol solusi, kaget pada topik masalah, dan bersorak bila hasil bagus.
 - **Suara:** memakai Text-to-Speech bawaan Android. Bila suara bahasa Indonesia belum terpasang, Kak Gelo tetap beranimasi tanpa suara. Kak Gelo **otomatis diam selama pengukuran** agar tidak mengganggu mikrofon.
-- **Mencari jawaban:** pencocokan kemiripan teks (TF-IDF kata dan trigram huruf) atas 41 topik, mengenali bahasa gaul dan salah ketik. Pertanyaan di luar topik ditolak dengan sopan.
+- **Gestur:** selain melambai, menunjuk, menjelaskan, dan bersorak, Kak Gelo bisa berpikir (tangan di dagu), mengacungkan jempol, bertepuk tangan, menunjuk ke atas, mengangkat bahu, melompat, mengangguk, menggeleng, dan berjalan masuk dari samping.
+- **Mencari jawaban:** pencocokan kemiripan teks (TF-IDF kata dan trigram huruf) atas 47 topik, mengenali bahasa gaul dan salah ketik. Pertanyaan di luar topik ditolak dengan sopan.
 - **Mudah dijelajahi:** menu topik per kategori, saran saat mengetik, tombol cepat, dan topik terkait.
 - **Berujung solusi:** jawaban membawa tombol aksi (buka layar Siapkan/Ukur/Hasil, Pengaturan Bluetooth, izin aplikasi, panel volume, Bagikan CSV, Jadi HP 1/HP 2).
 - **Paham konteks:** "Pandu aku" membaca kondisi aplikasi (Bluetooth, peran, jumlah data). "Periksa hasil saya" menilai R², sebaran jarak, koreksi geometri, dan selisih teori.
 - **Pop-up bantuan cepat** di layar Siapkan, Ukur, dan Hasil.
 
 Hasil uji pencocokan: set uji terpisah (pertanyaan yang tidak dipakai untuk menyetel) mendapat **80 %** pada percobaan pertama. Setelah basis pengetahuan diperkaya, angkanya 29/30, tetapi set itu sudah ikut dipakai menyetel sehingga bukan lagi ukuran independen.
+
+### Tur terpandu
+
+Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 13 langkah: suhu, HP 1 dan HP 2, sambungan Bluetooth, jarak, tombol Mulai, pengulangan jarak, hasil dan grafik, laporan, dan cara bertanya. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
+
+### Menyusun laporan praktikum
+
+Menu **Laporan** membimbing penulisan laporan bagian demi bagian: identitas, judul, tujuan, dasar teori, alat dan bahan, langkah kerja, data, analisis, pembahasan, kesimpulan, dan daftar pustaka.
+
+- Tiap bagian punya panduan menulis, dan Kak Gelo membacakan petunjuk singkat saat bagian dibuka.
+- **Data dan analisis terisi otomatis** dari pengukuran: tabel data, regresi, v ± Δv, perbandingan teori, dan koreksi geometri.
+- Tombol bantu isi: judul, tujuan, alat, langkah, dan pustaka bawaan; kerangka dasar teori; serta kerangka pembahasan dan kesimpulan yang sudah berisi angka hasil ukur, dengan bagian titik-titik yang harus diisi sendiri.
+- Tombol **Periksa** memberi saran, misalnya "Kesimpulan belum menyebut nilai v hasil ukurmu" atau "Bahas kelinearan grafik (nilai R²)". Status tiap bagian (belum diisi, perlu dilengkapi, lengkap) dan kemajuan keseluruhan tampil di atas.
+- **Pratinjau** bergaya kertas. Laporan bisa **disalin** (Markdown dan HTML sekaligus, sehingga saat ditempel di Word atau Google Docs judul dan tabelnya ikut terformat), dibagikan, atau disimpan sebagai file `.md`.
+- Semua isian tersimpan otomatis di HP dan bekerja offline.
+
+**Ekspor Word dengan AI (premium, Rp5.000 per laporan)** sedang disiapkan: AI di server merapikan bahasa laporan dari data dan tulisan pengguna menjadi file `.docx`, dengan pembayaran QRIS otomatis. Kunci API disimpan di server, tidak di dalam APK.
 
 **Menambah topik:** lihat petunjuk di bagian atas [`KnowledgeBase.kt`](sonalab-android/app/src/main/java/id/sonalab/KnowledgeBase.kt). Cukup 2–4 variasi pertanyaan, satu jawaban, dan satu baris metadata (kategori, judul, tombol aksi, topik terkait).
 
@@ -266,12 +284,15 @@ SONA LAB/
 │       │   ├── Ranging.kt         chirp, FFT, korelasi, deteksi waktu tiba, regresi
 │       │   ├── Bt.kt              tautan Bluetooth Classic (RFCOMM)
 │       │   ├── GrafikView.kt      grafik dt terhadap D + garis regresi
+│       │   ├── Laporan.kt         bagian laporan, panduan, pemeriksa isi, Markdown & HTML
+│       │   ├── TurView.kt         lapisan tur terpandu (redup + sorotan)
 │       │   ├── Pembaru.kt         cek & pasang pembaruan dari GitHub Releases
 │       │   ├── PerangkatView.kt   ilustrasi HP & gelombang (Canvas)
 │       │   ├── Tutor.kt           mesin pencocokan & panduan sesuai konteks
 │       │   └── KnowledgeBase.kt   41 topik tanya-jawab + kategori + aksi
 │       ├── main/assets/gelo.html  avatar versi aplikasi (tanpa panel demo)
 │       └── test/java/id/sonalab/
+│           ├── LaporanTest.kt     hitungan, pemeriksa, penyusun Markdown/HTML laporan
 │           ├── RangingTest.kt     simulasi galat (drift jam, offset, pantulan)
 │           └── TutorTest.kt       akurasi pencocokan, penolakan di luar topik
 └── sonalab/                   versi web (PWA) terdahulu: satu HP + tabung resonansi

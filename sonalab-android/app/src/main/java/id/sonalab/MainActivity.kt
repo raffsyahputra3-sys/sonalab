@@ -80,6 +80,7 @@ class MainActivity : Activity() {
     private val FONT_TEBAL: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
     private val main = Handler(Looper.getMainLooper())
+    private lateinit var lapisan: FrameLayout
     private lateinit var konten: FrameLayout
     private lateinit var nav: LinearLayout
 
@@ -303,17 +304,22 @@ class MainActivity : Activity() {
         akar.addView(nav, LinearLayout.LayoutParams(-1, -2).apply {
             setMargins(dp(16), dp(4), dp(16), dp(14))
         })
-        setContentView(akar)
+        // lapisan: isi app di bawah, lapisan tur terpandu (bila aktif) di atasnya
+        lapisan = FrameLayout(this).apply { addView(akar, FrameLayout.LayoutParams(-1, -1)) }
+        setContentView(lapisan)
         window.statusBarColor = 0xFF17181D.toInt()
         window.navigationBarColor = BG
-        akar.setOnApplyWindowInsetsListener { v, ins ->
+        lapisan.setOnApplyWindowInsetsListener { v, ins ->
             v.setPadding(0, ins.systemWindowInsetTop, 0, ins.systemWindowInsetBottom)
             ins
         }
         muatData()
-        val sudahSambutan = getSharedPreferences("sonalab", Context.MODE_PRIVATE).getBoolean("sambutan_selesai", false)
+        val sp = getSharedPreferences("sonalab", Context.MODE_PRIVATE)
+        val sudahSambutan = sp.getBoolean("sambutan_selesai", false)
         tampil(if (sudahSambutan) "siapkan" else "sambutan")
-        main.postDelayed({ if (!sedangUkur) pembaru.cekOtomatis() }, 2000)
+        // pengguna lama yang sudah lewat sambutan tapi belum pernah ikut tur: tawarkan tur sekali
+        if (sudahSambutan && !sp.getBoolean("tur_selesai", false)) main.postDelayed({ mulaiTur() }, 600)
+        else main.postDelayed({ if (!sedangUkur) pembaru.cekOtomatis() }, 2000)
     }
 
     override fun onResume() {
@@ -321,8 +327,17 @@ class MainActivity : Activity() {
         pembaru.lanjutkanSetelahIzin()
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (turIdx >= 0) { selesaiTur(); return }
+        if (layar == "pratinjau") { tampil("laporan"); return }
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        turWeb?.destroy()
         pembaru.lepas()
         bt?.batal()
         tts?.shutdown()
@@ -336,7 +351,7 @@ class MainActivity : Activity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun buatAvatar(): WebView = WebView(this).apply {
+    private fun buatAvatar(untukTur: Boolean = false): WebView = WebView(this).apply {
         setBackgroundColor(Color.TRANSPARENT)
         isVerticalScrollBarEnabled = false
         isHorizontalScrollBarEnabled = false
@@ -346,6 +361,13 @@ class MainActivity : Activity() {
         webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 val w = view ?: return
+                if (untukTur) {
+                    if (w !== turWeb) return
+                    turWebSiap = true
+                    antreanTur.forEach { w.evaluateJavascript(it, null) }
+                    antreanTur.clear()
+                    return
+                }
                 if (w !== avatarWeb) return
                 avatarSiap = true
                 antreanJs.forEach { w.evaluateJavascript(it, null) }
@@ -353,6 +375,190 @@ class MainActivity : Activity() {
             }
         }
         loadUrl("file:///android_asset/gelo.html")
+    }
+
+    // ---------- tur terpandu ----------
+    private class LangkahTur(val layar: String, val sorot: String?, val judul: String, val teks: String, val gestur: String)
+
+    private fun g(pose: String, ekspresi: String = "happy", gerak: String? = null, detik: Double = 3.5) =
+        "Avatar.gesture('$pose','$ekspresi'," + (if (gerak == null) "null" else "'$gerak'") + ",$detik)"
+
+    private val TUR by lazy {
+        listOf(
+            LangkahTur("siapkan", null, "Halo, aku Kak Gelo!",
+                "Aku akan menemanimu dari menyiapkan HP sampai laporan praktikum selesai. Ikuti aku sebentar ya, kira-kira dua menit.",
+                "Avatar.enter(1);" + g("wave", "happy", "hop", 3.5)),
+            LangkahTur("siapkan", "suhu", "Isi suhu ruangan",
+                "Kecepatan bunyi bergantung pada suhu udara. Isi suhu ruangan di sini. Angka ini dipakai untuk menghitung v teori sebagai pembanding.",
+                g("pointUp")),
+            LangkahTur("siapkan", "hp1", "Satu HP jadi HP 1",
+                "Siapkan dua HP yang sama-sama memasang SonaLab. Di HP pertama, ketuk kartu HP 1. HP inilah yang nanti mengisi jarak dan menekan Mulai.",
+                g("pointUp", "happy", "nod")),
+            LangkahTur("siapkan", "hp2", "HP lainnya jadi HP 2",
+                "Di HP kedua, ketuk kartu HP 2 lalu pilih nama HP 1 dari daftar. Kalau namanya belum muncul, pasangkan dulu kedua HP di Pengaturan Bluetooth.",
+                g("explain")),
+            LangkahTur("siapkan", "bt", "Cek sambungan",
+                "Kalau titiknya hijau dan tertulis Tersambung, kedua HP sudah siap. Ketuk baris ini kapan saja untuk membuka Pengaturan Bluetooth.",
+                g("think", "thinking", "nod")),
+            LangkahTur("ukur", "jarak", "Ukur jaraknya",
+                "Letakkan kedua HP berhadapan dan sama tinggi. Ukur jarak dari speaker HP 1 ke speaker HP 2 dengan meteran, lalu isi di sini dalam meter.",
+                g("pointUp")),
+            LangkahTur("ukur", "mulai", "Tekan Mulai, lalu hening",
+                "Tekan tombol ini di HP 1. Kedua HP akan berbunyi bergantian. Jangan bicara dan jangan sentuh HP selama delapan detik.",
+                g("shrug", "surprised", "shake", 3.0)),
+            LangkahTur("ukur", "titik", "Ulangi di beberapa jarak",
+                "Satu jarak belum cukup. Geser HP lalu ulangi di empat sampai enam jarak berbeda, misalnya 1, 2, 3, 4, dan 5 meter.",
+                g("thumbs", "happy", "nod")),
+            LangkahTur("hasil", "v", "Kecepatan bunyi dari grafik",
+                "SonaLab menghitung kecepatan bunyi dari kemiringan garis waktu tempuh terhadap jarak, jadi lebih teliti daripada sekali ukur.",
+                g("explain")),
+            LangkahTur("hasil", "grafik", "Titik harus segaris",
+                "Titik yang baik membentuk garis lurus, dengan R² mendekati 1. Kalau ada titik melenceng, hapus lalu ukur ulang jarak itu.",
+                g("pointUp", "thinking")),
+            LangkahTur("laporan", "lap_bagian", "Susun laporan praktikum",
+                "Di menu Laporan aku membimbingmu bagian demi bagian, dari tujuan sampai kesimpulan. Tabel data dan hitungannya terisi otomatis.",
+                g("clap", "happy", "hop")),
+            LangkahTur("laporan", "lap_pratinjau", "Salin ke Word",
+                "Kalau semua bagian sudah lengkap, buka pratinjau lalu ketuk Salin, dan tempel di Word atau Google Docs.",
+                g("pointUp")),
+            LangkahTur("tutor", "tanya", "Tanya aku kapan saja",
+                "Bingung di langkah mana pun? Ketik pertanyaanmu di sini atau ketuk topiknya. Tur ini bisa diulang dari layar Kak Gelo. Selamat praktikum!",
+                g("cheer", "happy", "hop", 3.0)),
+        )
+    }
+
+    private var turIdx = -1
+    private var turView: TurView? = null
+    private var turKartu: LinearLayout? = null
+    private var turWeb: WebView? = null
+    private var turWebSiap = false
+    private val antreanTur = ArrayList<String>()
+
+    private fun jsTur(perintah: String) {
+        val w = turWeb ?: return
+        if (turWebSiap) w.evaluateJavascript(perintah, null) else antreanTur.add(perintah)
+    }
+
+    private fun mulaiTur() {
+        if (sedangUkur) return
+        simpanMasukan()
+        siapkanTts()
+        if (turView == null) {
+            val v = TurView(this)
+            val web = buatAvatar(untukTur = true)
+            turWeb = web
+            turWebSiap = false
+            antreanTur.clear()
+            val kartu = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.BOTTOM
+                background = GradientDrawable().apply {
+                    setColor(PERMUKAAN); cornerRadius = dp(26).toFloat(); setStroke(dp(1), 0x26FFFFFF)
+                }
+                setPadding(dp(6), dp(10), dp(14), dp(12))
+                isClickable = true
+            }
+            kartu.addView(web, LinearLayout.LayoutParams(dp(96), dp(124)))
+            v.addView(kartu, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(12), dp(12), dp(12), dp(14)) })
+            lapisan.addView(v, FrameLayout.LayoutParams(-1, -1))
+            turView = v
+            turKartu = kartu
+        }
+        turIdx = 0
+        tampilkanLangkahTur()
+    }
+
+    private fun tampilkanLangkahTur() {
+        val L = TUR.getOrNull(turIdx) ?: return selesaiTur()
+        if (layar != L.layar) tampil(L.layar)
+        val kartu = turKartu ?: return
+        while (kartu.childCount > 1) kartu.removeViewAt(1)
+        val akhir = turIdx == TUR.size - 1
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), 0, 0, 0)
+            addView(baris(
+                tv("KAK GELO", 11f, true, AKSEN_LEMBUT).apply { letterSpacing = 0.1f },
+                spasi(berat = 1f),
+                tv("${turIdx + 1} / ${TUR.size}", 11.5f, warna = TEKS_REDUP),
+            ))
+            addView(tv(L.judul, 17f, true).apply { setPadding(0, dp(4), 0, dp(4)) })
+            addView(tv(L.teks, 14f, warna = 0xFFD5D6DA.toInt()).apply { setLineSpacing(0f, 1.15f) })
+            // titik kemajuan
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(10), 0, dp(10))
+                TUR.indices.forEach { k ->
+                    addView(View(this@MainActivity).apply {
+                        background = GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(if (k <= turIdx) AKSEN else 0x33FFFFFF) }
+                    }, LinearLayout.LayoutParams(0, dp(4), 1f).apply { rightMargin = dp(3) })
+                }
+            })
+            addView(baris(
+                tv(if (akhir) "" else "Lewati", 13.5f, warna = TEKS_REDUP).apply {
+                    setPadding(0, dp(8), dp(12), dp(8)); isClickable = true; setOnClickListener { selesaiTur() }
+                },
+                spasi(berat = 1f),
+                pil("Kembali", false) { if (turIdx > 0) { turIdx--; tampilkanLangkahTur() } }.apply {
+                    alpha = if (turIdx > 0) 1f else 0.35f
+                },
+                spasi(8),
+                pil(if (akhir) "Mulai praktikum" else "Lanjut  ›", true) {
+                    if (akhir) selesaiTur() else { turIdx++; tampilkanLangkahTur() }
+                },
+            ))
+        }
+        kartu.addView(kol, LinearLayout.LayoutParams(0, -2, 1f))
+        jsTur("Avatar.setPose('idle');" + L.gestur)
+        ucapkan(L.judul + ". " + L.teks)
+        posisikanTur()
+    }
+
+    /** Cari bagian yang disorot (tag "sorot:<id>"), gulir agar terlihat, lalu pindahkan lubang & kartu. */
+    private fun posisikanTur() {
+        val v = turView ?: return
+        val L = TUR.getOrNull(turIdx) ?: return
+        v.post {
+            val target: View? = L.sorot?.let { lapisan.findViewWithTag<View>("sorot:$it") }
+            if (target == null || target.width == 0) {
+                v.sorot = null
+                aturKartuTur(atas = false)
+                return@post
+            }
+            target.requestRectangleOnScreen(android.graphics.Rect(0, 0, target.width, target.height), true)
+            v.postDelayed({
+                val a = IntArray(2); val b = IntArray(2)
+                target.getLocationInWindow(a); v.getLocationInWindow(b)
+                val pad = dp(6).toFloat()
+                val r = android.graphics.RectF(
+                    a[0] - b[0] - pad, a[1] - b[1] - pad,
+                    a[0] - b[0] + target.width + pad, a[1] - b[1] + target.height + pad,
+                )
+                v.sorot = r
+                aturKartuTur(atas = r.centerY() > v.height * 0.55f)
+            }, 60)
+        }
+    }
+
+    private fun aturKartuTur(atas: Boolean) {
+        val k = turKartu ?: return
+        val lp = k.layoutParams as FrameLayout.LayoutParams
+        lp.gravity = if (atas) Gravity.TOP else Gravity.BOTTOM
+        k.layoutParams = lp
+    }
+
+    private fun selesaiTur() {
+        if (turIdx < 0) return
+        turIdx = -1
+        tts?.stop()
+        turView?.let { lapisan.removeView(it) }
+        turWeb?.destroy()
+        turView = null; turKartu = null; turWeb = null; turWebSiap = false
+        antreanTur.clear()
+        getSharedPreferences("sonalab", Context.MODE_PRIVATE).edit().putBoolean("tur_selesai", true).apply()
+        tampil("siapkan")
+        Toast.makeText(this, "Tur selesai. Kak Gelo siap membantu di menu Kak Gelo.", Toast.LENGTH_LONG).show()
+        main.postDelayed({ if (!sedangUkur) pembaru.cekOtomatis() }, 1500)
     }
 
     private fun siapkanTts() {
@@ -363,10 +569,10 @@ class MainActivity : Activity() {
                 val r = tts?.setLanguage(Locale("id", "ID")) ?: TextToSpeech.LANG_NOT_SUPPORTED
                 ttsSiap = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(id: String?) { main.post { js("Avatar.talkStart()") } }
-                    override fun onDone(id: String?) { main.post { js("Avatar.talkStop()") } }
+                    override fun onStart(id: String?) { main.post { jsBicara("Avatar.talkStart()") } }
+                    override fun onDone(id: String?) { main.post { jsBicara("Avatar.talkStop()") } }
                     @Deprecated("Deprecated in Java")
-                    override fun onError(id: String?) { main.post { js("Avatar.talkStop()") } }
+                    override fun onError(id: String?) { main.post { jsBicara("Avatar.talkStop()") } }
                 })
             }
             if (!ttsSiap) main.post {
@@ -381,8 +587,13 @@ class MainActivity : Activity() {
         if (suaraTutor && ttsSiap && !sedangUkur) {
             tts?.speak(bersih, TextToSpeech.QUEUE_FLUSH, null, "gelo")
         } else {
-            js("Avatar.speakSilent(" + JSONObject.quote(bersih.take(220)) + ")")
+            jsBicara("Avatar.speakSilent(" + JSONObject.quote(bersih.take(220)) + ")")
         }
+    }
+
+    /** Gerak mulut dikirim ke avatar yang sedang berbicara: avatar tur bila tur aktif, selain itu avatar layar. */
+    private fun jsBicara(perintah: String) {
+        if (turIdx >= 0) jsTur(perintah) else js(perintah)
     }
 
     private val TOPIK_MASALAH = setOf("tidak_terdeteksi", "gagal_sambung", "selisih_besar", "hp2_tidak_mulai", "berubah_ubah")
@@ -413,11 +624,15 @@ class MainActivity : Activity() {
         antreanJs.clear()
         konten.removeAllViews()
         webLama?.destroy()
+        pratinjauWeb?.destroy()
+        pratinjauWeb = null
         konten.addView(
             when (id) {
                 "ukur" -> layarUkur()
                 "hasil" -> layarHasil()
                 "tutor" -> layarTutor()
+                "laporan" -> layarLaporan()
+                "pratinjau" -> layarPratinjau()
                 "sambutan" -> layarSambutan()
                 else -> layarSiapkan()
             }
@@ -428,13 +643,15 @@ class MainActivity : Activity() {
             Triple("siapkan", "Siapkan", R.drawable.ic_home),
             Triple("ukur", "Ukur", R.drawable.ic_wave),
             Triple("hasil", "Hasil", R.drawable.ic_chart),
+            Triple("laporan", "Laporan", R.drawable.ic_doc),
             Triple("tutor", "Kak Gelo", R.drawable.ic_chat),
         ).forEach { (k, label, res) ->
-            val aktif = k == id
+            val aktif = k == id || (id == "pratinjau" && k == "laporan")
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 contentDescription = label
+                tag = "sorot:nav_$k"
                 isClickable = true
                 setOnClickListener { simpanMasukan(); tampil(k) }
                 if (aktif) {
@@ -450,6 +667,7 @@ class MainActivity : Activity() {
             }
             nav.addView(item, LinearLayout.LayoutParams(0, dp(54), 1f))
         }
+        if (turIdx >= 0) posisikanTur()
     }
 
     private var suhuEt: EditText? = null
@@ -539,6 +757,10 @@ class MainActivity : Activity() {
             getSharedPreferences("sonalab", Context.MODE_PRIVATE).edit().putBoolean("sambutan_selesai", true).apply()
             slideSambutan = 0
             tampil("siapkan")
+            // langsung lanjut ke tur terpandu (kecuali pengguna sudah pernah ikut)
+            if (!getSharedPreferences("sonalab", Context.MODE_PRIVATE).getBoolean("tur_selesai", false)) {
+                main.postDelayed({ mulaiTur() }, 350)
+            }
         }
         val lewati = tv(if (i < slide.size - 1) "Lewati" else "", 14f, warna = TEKS_REDUP).apply {
             setPadding(dp(12), dp(12), dp(16), dp(12))
@@ -595,9 +817,11 @@ class MainActivity : Activity() {
         // dua kolom: kartu kontrol | visual perangkat
         val kiri = kolom(
             kartuKontrol(R.drawable.ic_thermo, "Suhu udara",
-                baris(suhuEt!!, tv(" \u00B0C", 18f, warna = TEKS_REDUP, tipis = true)), null, null),
-            kartuKontrol(R.drawable.ic_bluetooth, "HP 1", tv("Tunggu sambungan", 15f), peran == 1) { simpanMasukan(); jadiHp1() },
-            kartuKontrol(R.drawable.ic_phone, "HP 2", tv("Sambung ke HP 1", 15f), peran == 2) { simpanMasukan(); jadiHp2() },
+                baris(suhuEt!!, tv(" \u00B0C", 18f, warna = TEKS_REDUP, tipis = true)), null, null).apply { tag = "sorot:suhu" },
+            kartuKontrol(R.drawable.ic_bluetooth, "HP 1", tv("Tunggu sambungan", 15f), peran == 1) { simpanMasukan(); jadiHp1() }
+                .apply { tag = "sorot:hp1" },
+            kartuKontrol(R.drawable.ic_phone, "HP 2", tv("Sambung ke HP 1", 15f), peran == 2) { simpanMasukan(); jadiHp2() }
+                .apply { tag = "sorot:hp2" },
         )
         val kanan = FrameLayout(this).apply {
             background = kaca()
@@ -633,6 +857,7 @@ class MainActivity : Activity() {
                 setOnClickListener { bukaIntent(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
             })
             layoutParams = LinearLayout.LayoutParams(-1, -2)
+            tag = "sorot:bt"
         }
         kol.addView(kartuBt)
         if (peran != 0) {
@@ -816,6 +1041,7 @@ class MainActivity : Activity() {
             addView(kolom(tv("Jarak speaker ke speaker", 12f, warna = TEKS_REDUP), nilaiJarak).apply {
                 setPadding(dp(12), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, -2, 1f))
+            tag = "sorot:jarak"
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
         // jumlah data
@@ -832,6 +1058,7 @@ class MainActivity : Activity() {
             addView(ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20))
             isClickable = true
             setOnClickListener { simpanMasukan(); tampil("hasil") }
+            tag = "sorot:titik"
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
 
         // panel oranye "sedang berjalan" (seperti panel Now Playing)
@@ -851,6 +1078,7 @@ class MainActivity : Activity() {
         val tengah = tombolBulat(if (sedangUkur) R.drawable.ic_stop else R.drawable.ic_play, putih = true, ukuran = 64,
             deskripsi = "Mulai atau hentikan") { tekanMulai() }
         tengah.setColorFilter(AKSEN)
+        tengah.tag = "sorot:mulai"
         ikonMulai = tengah
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1136,6 +1364,7 @@ class MainActivity : Activity() {
             kode == "bagikan" -> if (data.isEmpty()) {
                 Toast.makeText(this, "Belum ada data untuk dibagikan.", Toast.LENGTH_SHORT).show()
             } else bagikan()
+            kode == "aksi:tur" -> mulaiTur()
             kode == "aksi:hp1" -> jadiHp1()
             kode == "aksi:hp2" -> jadiHp2()
             kode.startsWith("tanya:") -> {
@@ -1261,7 +1490,10 @@ class MainActivity : Activity() {
                 addView(tv("SONALAB \u00B7 TUTOR", 12f, true, TEKS_REDUP))
                 addView(tv("Kak Gelo", 30f, true))
                 addView(tv("Asisten gelombang bunyi, offline", 13f, warna = TEKS_REDUP).apply { setPadding(0, 0, 0, dp(8)) })
-                addView(tombolSuara, LinearLayout.LayoutParams(-2, -2))
+                addView(baris(
+                    tombolSuara, spasi(8),
+                    pil("▶ Ulangi tur", false) { mulaiTur() },
+                ))
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         kol.addView(kepala, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
@@ -1295,6 +1527,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         barisInput.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
+        barisInput.tag = "sorot:tanya"
         kol.addView(barisInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
         fun turun() = gulir.post { gulir.fullScroll(View.FOCUS_DOWN) }
@@ -1378,13 +1611,384 @@ class MainActivity : Activity() {
         if (sapaBaru) {
             reaksi(null)
             // TTS butuh waktu siap; sapaan diucapkan setelah mesin suara selesai inisialisasi
-            main.postDelayed({ if (layar == "tutor" && idTertunda == null) ucapkan(chat.first().teks) }, 900)
+            main.postDelayed({ if (layar == "tutor" && idTertunda == null && turIdx < 0) ucapkan(chat.first().teks) }, 900)
         } else {
             js("Avatar.setExpression('happy');Avatar.setPose('wave',1.8)")
         }
         idTertunda?.let { idTertunda = null; pilih(it) }
         turun()
         return kol
+    }
+
+    // ---------- layar Laporan (bimbingan menyusun laporan praktikum) ----------
+    private var bagianBuka = "identitas"
+    private class KartuLap(val badan: View, val lingkaran: TextView, val status: TextView)
+    private val kartuLap = HashMap<String, KartuLap>()
+    private var lapProgresTeks: TextView? = null
+    private var lapProgresIsi: View? = null
+    private var lapProgresSisa: View? = null
+    private var pratinjauWeb: WebView? = null
+    private var pratinjauMd = false
+    private var mdTertunda: String? = null
+
+    private fun spL() = getSharedPreferences("sonalab", Context.MODE_PRIVATE)
+    private fun lapIdentitas(): Map<String, String> = Laporan.IDENTITAS.associate { (k, _) -> k to (spL().getString("lapid_$k", "") ?: "") }
+    private fun lapIsi(id: String) = spL().getString("lap_$id", "") ?: ""
+    private fun lapIsiSemua(): Map<String, String> = Laporan.BAGIAN.associate { it.id to lapIsi(it.id) }
+
+    /** 0 = belum diisi, 1 = perlu dilengkapi, 2 = lengkap. */
+    private fun statusLap(id: String, r: Laporan.Ringkasan): Pair<Int, List<String>> {
+        val saran = Laporan.periksa(id, lapIsi(id), r, lapIdentitas())
+        val kosong = when (id) {
+            "identitas" -> lapIdentitas().values.all { it.isBlank() }
+            "data", "analisis" -> r.n == 0
+            else -> lapIsi(id).isBlank()
+        }
+        return (if (saran.isEmpty()) 2 else if (kosong) 0 else 1) to saran
+    }
+
+    private fun warnaStatus(s: Int) = when (s) { 2 -> HIJAU; 1 -> AKSEN; else -> 0x33FFFFFF }
+
+    private fun segarkanStatusLap(id: String, r: Laporan.Ringkasan) {
+        val k = kartuLap[id] ?: return
+        val (s, _) = statusLap(id, r)
+        (k.lingkaran.background as? GradientDrawable)?.setColor(warnaStatus(s))
+        k.status.text = when (s) { 2 -> "Lengkap"; 1 -> "Perlu dilengkapi"; else -> "Belum diisi" }
+        k.status.setTextColor(if (s == 1) AKSEN_LEMBUT else TEKS_REDUP)
+        val lengkap = Laporan.BAGIAN.count { statusLap(it.id, r).first == 2 }
+        lapProgresTeks?.text = "$lengkap dari ${Laporan.BAGIAN.size} bagian lengkap"
+        val f = lengkap.toFloat() / Laporan.BAGIAN.size
+        (lapProgresIsi?.layoutParams as? LinearLayout.LayoutParams)?.weight = f.coerceAtLeast(0.001f)
+        (lapProgresSisa?.layoutParams as? LinearLayout.LayoutParams)?.weight = (1f - f).coerceAtLeast(0.001f)
+        lapProgresIsi?.requestLayout()
+    }
+
+    private fun simpanSaatKetik(et: EditText, kunci: String, sesudah: () -> Unit = {}) {
+        et.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: Editable?) { spL().edit().putString(kunci, e?.toString() ?: "").apply(); sesudah() }
+        })
+    }
+
+    private fun masukanTeks(nilai: String, hint: String, baris: Int) = masukan(nilai, hint).apply {
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        isSingleLine = false
+        minLines = baris
+        gravity = Gravity.TOP or Gravity.START
+        textSize = 14.5f
+        setLineSpacing(0f, 1.15f)
+    }
+
+    private fun layarLaporan(): View {
+        suhuEt = null; jarakEt = null
+        kartuLap.clear()
+        val r = Laporan.ringkas(data, suhu)
+        // tanggal praktikum otomatis bila belum diisi
+        if (spL().getString("lapid_tanggal", "").isNullOrBlank()) {
+            spL().edit().putString("lapid_tanggal", java.text.SimpleDateFormat("d MMMM yyyy", Locale("id", "ID")).format(java.util.Date())).apply()
+        }
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(8))
+        }
+        val gulir = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
+
+        // kepala: judul + Kak Gelo kecil
+        val web = buatAvatar()
+        avatarWeb = web
+        kol.addView(baris(
+            kolom(
+                tv("SONALAB", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.12f },
+                tv("Laporan", 30f, tipis = true),
+                tv("Disusun bersama Kak Gelo", 13f, warna = TEKS_REDUP),
+            ).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+            web.also { it.layoutParams = LinearLayout.LayoutParams(dp(84), dp(104)) },
+        ))
+
+        // kemajuan
+        val isiP = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(AKSEN) } }
+        val sisaP = View(this).apply { background = GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(0x22FFFFFF) } }
+        lapProgresIsi = isiP; lapProgresSisa = sisaP
+        val teksP = tv("", 15f, true)
+        lapProgresTeks = teksP
+        kol.addView(kartu(
+            teksP,
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(10), 0, dp(8))
+                addView(isiP, LinearLayout.LayoutParams(0, dp(6), 0.001f))
+                addView(sisaP, LinearLayout.LayoutParams(0, dp(6), 1f))
+            },
+            tv("Isi bagian demi bagian. Ketuk Periksa, Kak Gelo akan memberi saran. Semua tersimpan otomatis di HP ini.", 12.5f, warna = TEKS_REDUP),
+        ).apply { tag = "sorot:lap_progres"; (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) })
+
+        val kartuView = HashMap<String, View>()
+        Laporan.BAGIAN.forEachIndexed { i, b ->
+            val buka = b.id == bagianBuka
+            val lingkaran = tv("${i + 1}", 13f, true).apply {
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x33FFFFFF) }
+            }
+            val statusTv = tv("", 12f, warna = TEKS_REDUP)
+            val chevron = ikon(R.drawable.ic_chevron_right, TEKS_REDUP, 20).apply { rotation = if (buka) 90f else 0f }
+            val badan = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(12), 0, 0)
+                visibility = if (buka) View.VISIBLE else View.GONE
+            }
+            val kepala = baris(
+                lingkaran.also { it.layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)) }, spasi(12),
+                kolom(tv(b.judul, 15.5f, true), statusTv).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                chevron,
+            )
+            val kartuB = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = kaca()
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                addView(kepala)
+                addView(badan)
+                if (i == 0) tag = "sorot:lap_bagian"
+            }
+            kartuView[b.id] = kartuB
+            kartuLap[b.id] = KartuLap(badan, lingkaran, statusTv)
+            kol.addView(kartuB, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+            // --- isi kartu ---
+            badan.addView(baris(
+                ikon(R.drawable.ic_chat, AKSEN, 18).also { (it.layoutParams as LinearLayout.LayoutParams).gravity = Gravity.TOP },
+                spasi(10),
+                tv(b.panduan, 13.5f, warna = 0xFFC9CACF.toInt()).apply { setLineSpacing(0f, 1.15f) }
+                    .also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                tengah = false,
+            ).apply { setPadding(0, 0, 0, dp(10)) })
+
+            val umpan = tv("", 13f, warna = AKSEN_LEMBUT).apply { setLineSpacing(0f, 1.15f); visibility = View.GONE }
+            var editor: EditText? = null
+            if (b.id == "identitas") {
+                Laporan.IDENTITAS.forEach { (k, label) ->
+                    badan.addView(tv(label, 12f, warna = TEKS_REDUP).apply { setPadding(0, dp(6), 0, dp(4)) })
+                    val et = masukan(spL().getString("lapid_$k", "") ?: "", label).apply {
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+                        textSize = 14.5f
+                    }
+                    simpanSaatKetik(et, "lapid_$k") { segarkanStatusLap("identitas", r) }
+                    badan.addView(et, LinearLayout.LayoutParams(-1, -2))
+                }
+            } else {
+                val otomatis = b.id == "data" || b.id == "analisis"
+                val awal = lapIsi(b.id).ifEmpty { if (otomatis && r.n > 0) Laporan.isiOtomatis(b.id, r) else "" }
+                val hint = if (b.id == "judul") Laporan.JUDUL_BAWAAN else "Tulis di sini..."
+                val et = masukanTeks(awal, hint, if (otomatis || b.id == "teori" || b.id == "pembahasan") 6 else 3)
+                if (otomatis) et.typeface = Typeface.MONOSPACE
+                simpanSaatKetik(et, "lap_${b.id}") { segarkanStatusLap(b.id, r) }
+                badan.addView(et, LinearLayout.LayoutParams(-1, -2))
+                editor = et
+            }
+            badan.addView(umpan, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+
+            fun periksaIni(bicara: Boolean) {
+                segarkanStatusLap(b.id, r)
+                val (s, saran) = statusLap(b.id, r)
+                umpan.visibility = View.VISIBLE
+                if (s == 2) {
+                    umpan.setTextColor(HIJAU)
+                    umpan.text = "✓ Bagian ini sudah lengkap."
+                    js("Avatar.gesture('thumbs','happy','hop',2.5)")
+                    if (bicara) ucapkan("Bagus! Bagian ${b.judul} sudah lengkap.")
+                } else {
+                    umpan.setTextColor(AKSEN_LEMBUT)
+                    umpan.text = saran.joinToString("\n") { "• $it" }
+                    js("Avatar.gesture('think','thinking','nod',3)")
+                    if (bicara) ucapkan(saran.first())
+                }
+            }
+
+            val tombolBaris = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
+            b.tombolIsi?.let { label ->
+                tombolBaris.addView(pil(label, false) {
+                    val et = editor ?: return@pil
+                    val baru = Laporan.isiOtomatis(b.id, r)
+                    fun pasang() {
+                        et.setText(baru)
+                        js("Avatar.gesture('pointUp','happy',null,2.5)")
+                        if (baru.contains("...") || baru.contains("[")) {
+                            ucapkan("Ini kerangkanya. Ganti bagian titik-titik dan pilihan dalam kurung dengan kalimatmu sendiri.")
+                        }
+                    }
+                    if (et.text.isNotBlank() && et.text.toString() != baru) {
+                        AlertDialog.Builder(this).setTitle("Ganti isi bagian ini?")
+                            .setMessage("Tulisanmu di bagian ${b.judul} akan diganti.")
+                            .setPositiveButton("Ganti") { _, _ -> pasang() }
+                            .setNegativeButton("Batal", null).show()
+                    } else pasang()
+                }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) })
+            }
+            tombolBaris.addView(pil("Periksa", false) { periksaIni(true) })
+            badan.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tombolBaris) })
+
+            val berikut = Laporan.BAGIAN.getOrNull(i + 1)
+            badan.addView(tombol(if (berikut == null) "Selesai, lihat pratinjau" else "Simpan & lanjut  ›", utama = true) {
+                periksaIni(false)
+                if (berikut == null) { tampil("pratinjau"); return@tombol }
+                badan.visibility = View.GONE
+                chevron.rotation = 0f
+                bukaBagian(berikut.id, kartuView, gulir)
+            })
+
+            kepala.isClickable = true
+            kepala.setOnClickListener {
+                if (badan.visibility == View.VISIBLE) {
+                    badan.visibility = View.GONE; chevron.rotation = 0f
+                } else {
+                    kartuLap[bagianBuka]?.badan?.visibility = View.GONE
+                    (kartuView[bagianBuka] as? LinearLayout)?.let { kv ->
+                        ((kv.getChildAt(0) as? LinearLayout)?.let { it.getChildAt(it.childCount - 1) })?.rotation = 0f
+                    }
+                    bukaBagian(b.id, kartuView, gulir)
+                }
+            }
+            segarkanStatusLap(b.id, r)
+        }
+
+        kol.addView(tombol("Pratinjau & salin laporan", utama = true) { tampil("pratinjau") }.apply {
+            tag = "sorot:lap_pratinjau"
+            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(6)
+        })
+
+        // premium (tahap berikutnya)
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(24).toFloat(); setColor(0x14FF5A1F); setStroke(dp(1), 0x66FF5A1F)
+            }
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            addView(baris(
+                tv("PREMIUM", 11f, true, AKSEN_LEMBUT).apply { letterSpacing = 0.1f }, spasi(berat = 1f),
+                tv("Rp5.000 / laporan", 12.5f, true),
+            ))
+            addView(tv("Ekspor Word dengan AI", 17f, true).apply { setPadding(0, dp(6), 0, dp(4)) })
+            addView(tv("AI merapikan bahasa laporanmu dari data dan tulisanmu sendiri, lalu menyusunnya jadi file Word (.docx) siap kumpul.",
+                13f, warna = TEKS_REDUP).apply { setLineSpacing(0f, 1.15f) })
+            addView(tombol("Segera hadir") {
+                AlertDialog.Builder(this@MainActivity).setTitle("Ekspor Word dengan AI")
+                    .setMessage("Fitur ini sedang disiapkan: pembayaran QRIS otomatis dan server AI yang aman. " +
+                        "Sementara itu, laporan lengkap tetap bisa disalin gratis lewat tombol Pratinjau & salin laporan.")
+                    .setPositiveButton("Oke", null).show()
+            })
+            tag = "sorot:lap_premium"
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(16) })
+
+        js("Avatar.setExpression('happy');Avatar.setPose('wave',2)")
+        if (gulirKeBagian) {
+            gulirKeBagian = false
+            gulir.post { kartuView[bagianBuka]?.let { gulir.smoothScrollTo(0, it.top - dp(8)) } }
+        }
+        return gulir
+    }
+
+    private var gulirKeBagian = false
+
+    private fun bukaBagian(id: String, kartuView: Map<String, View>, gulir: ScrollView) {
+        bagianBuka = id
+        val k = kartuLap[id] ?: return
+        k.badan.visibility = View.VISIBLE
+        (kartuView[id] as? LinearLayout)?.let { kv ->
+            ((kv.getChildAt(0) as? LinearLayout)?.let { it.getChildAt(it.childCount - 1) })?.rotation = 90f
+        }
+        gulir.post { kartuView[id]?.let { gulir.smoothScrollTo(0, it.top - dp(8)) } }
+        val b = Laporan.bagian(id)
+        js("Avatar.gesture('explain','happy',null,3)")
+        if (turIdx < 0) ucapkan(b.ucap)
+    }
+
+    private fun mdLaporan() = Laporan.susun(lapIdentitas(), lapIsiSemua(), Laporan.ringkas(data, suhu))
+
+    private fun layarPratinjau(): View {
+        suhuEt = null; jarakEt = null
+        val r = Laporan.ringkas(data, suhu)
+        val md = mdLaporan()
+        val html = Laporan.halamanHtml(md)
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(6))
+        }
+        kol.addView(baris(
+            pil("‹ Laporan", false) { tampil("laporan") },
+            spasi(berat = 1f),
+            pil("Word", !pratinjauMd) { pratinjauMd = false; tampil("pratinjau") },
+            spasi(6),
+            pil("Markdown", pratinjauMd) { pratinjauMd = true; tampil("pratinjau") },
+        ))
+        val kurang = Laporan.BAGIAN.filter { statusLap(it.id, r).first != 2 }
+        if (kurang.isNotEmpty()) {
+            kol.addView(tv("Belum lengkap: " + kurang.joinToString(", ") { it.judul }, 12.5f, warna = AKSEN_LEMBUT).apply {
+                setPadding(dp(4), dp(10), dp(4), 0)
+                isClickable = true
+                setOnClickListener { bagianBuka = kurang.first().id; gulirKeBagian = true; tampil("laporan") }
+            })
+        }
+        val isi: View = if (pratinjauMd) {
+            ScrollView(this).apply {
+                background = kaca(radius = 18)
+                addView(tv(md, 12.5f).apply {
+                    typeface = Typeface.MONOSPACE
+                    setTextIsSelectable(true)
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                })
+            }
+        } else {
+            WebView(this).apply {
+                setBackgroundColor(0xFF2A2B30.toInt())
+                settings.javaScriptEnabled = false
+                loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+                pratinjauWeb = this
+            }
+        }
+        kol.addView(isi, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(10) })
+        kol.addView(tombol("Salin laporan", utama = true) {
+            val cb = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            // HTML untuk Word / Google Docs (judul & tabel terformat), Markdown untuk aplikasi teks biasa
+            cb.setPrimaryClip(android.content.ClipData.newHtmlText("Laporan SonaLab", md, Laporan.keHtml(md)))
+            Toast.makeText(this, "Tersalin. Tempel (paste) di Word atau Google Docs.", Toast.LENGTH_LONG).show()
+        })
+        kol.addView(baris(
+            tombol("Bagikan") {
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "Laporan Praktikum SonaLab")
+                    putExtra(Intent.EXTRA_TEXT, md)
+                }, "Bagikan laporan"))
+            }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { topMargin = dp(8) } },
+            spasi(10),
+            tombol("Simpan .md") {
+                mdTertunda = md
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "text/markdown"
+                    putExtra(Intent.EXTRA_TITLE, "Laporan-SonaLab.md")
+                }, 21)
+            }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { topMargin = dp(8) } },
+        ).apply { setPadding(0, 0, 0, dp(6)) })
+        return kol
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, hasil: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, hasil)
+        if (requestCode != 21) return
+        val md = mdTertunda ?: return
+        mdTertunda = null
+        val uri = hasil?.data ?: return
+        if (resultCode != RESULT_OK) return
+        try {
+            contentResolver.openOutputStream(uri)?.use { it.write(md.toByteArray(Charsets.UTF_8)) }
+            Toast.makeText(this, "Laporan tersimpan.", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Gagal menyimpan: ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     // ---------- layar Hasil ----------
@@ -1405,6 +2009,7 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(18), dp(20), dp(20))
             addView(tv("KECEPATAN BUNYI", 11.5f, true, TEKS_REDUP).apply { letterSpacing = 0.1f })
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+            tag = "sorot:v"
         }
         val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         if (reg != null && reg.b > 0) {
@@ -1481,7 +2086,7 @@ class MainActivity : Activity() {
             "Hasil", utama,
             HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) }
                 .also { it.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) } },
-            GrafikView(this, data), kartuData, aksiBawah,
+            GrafikView(this, data).apply { tag = "sorot:grafik" }, kartuData, aksiBawah,
         )
     }
 

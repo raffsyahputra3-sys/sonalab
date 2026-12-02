@@ -9,7 +9,8 @@ package id.sonalab
  *   2) Tambah baris di `META`: kategori, judul tampil, tombol aksi, topik terkait.
  *
  * Kode aksi:
- *   layar:siapkan | layar:ukur | layar:hasil     buka layar app
+ *   layar:siapkan | layar:ukur | layar:hasil | layar:laporan   buka layar app
+ *   aksi:tur                                      mulai tur pengenalan
  *   pengaturan:bluetooth | pengaturan:izin        buka Pengaturan Android
  *   volume                                        tampilkan panel volume media
  *   bagikan                                       bagikan CSV
@@ -33,11 +34,12 @@ class Entri(
 private class Meta(val kategori: String, val judul: String, val aksi: List<Aksi> = emptyList(), val terkait: List<String> = emptyList())
 
 object KnowledgeBase {
-    val KATEGORI = listOf("Memulai", "Bluetooth", "Mengukur", "Hasil & Galat", "Konsep", "Lainnya")
+    val KATEGORI = listOf("Memulai", "Bluetooth", "Mengukur", "Hasil & Galat", "Konsep", "Laporan", "Lainnya")
 
     private val SIAPKAN = Aksi("Buka Siapkan", "layar:siapkan")
     private val UKUR = Aksi("Buka Ukur", "layar:ukur")
     private val HASIL = Aksi("Buka Hasil", "layar:hasil")
+    private val LAPORAN = Aksi("Buka Laporan", "layar:laporan")
     private val SET_BT = Aksi("Pengaturan Bluetooth", "pengaturan:bluetooth")
     private val SET_IZIN = Aksi("Buka izin aplikasi", "pengaturan:izin")
     private val VOLUME = Aksi("Atur volume", "volume")
@@ -85,6 +87,13 @@ object KnowledgeBase {
         "v_teori" to Meta("Konsep", "Dari mana v teori?", terkait = listOf("suhu")),
         "suhu" to Meta("Konsep", "Kenapa suhu harus diisi?", listOf(Aksi("Isi suhu", "layar:siapkan")), listOf("v_teori")),
         "kenapa_banyak_jarak" to Meta("Konsep", "Kenapa perlu banyak jarak?", terkait = listOf("koreksi_geometri", "berapa_jarak")),
+
+        "laporan" to Meta("Laporan", "Cara menyusun laporan praktikum", listOf(LAPORAN), listOf("lap_pembahasan", "lap_kesimpulan", "lap_word")),
+        "lap_pembahasan" to Meta("Laporan", "Cara menulis pembahasan", listOf(LAPORAN), listOf("sumber_galat", "lap_kesimpulan")),
+        "lap_kesimpulan" to Meta("Laporan", "Cara menulis kesimpulan", listOf(LAPORAN), listOf("lap_pembahasan")),
+        "lap_word" to Meta("Laporan", "Memindahkan laporan ke Word", listOf(LAPORAN), listOf("lap_premium")),
+        "lap_premium" to Meta("Laporan", "Ekspor Word dengan AI (premium)", listOf(LAPORAN), listOf("lap_word")),
+        "tur" to Meta("Memulai", "Ulangi tur pengenalan aplikasi", listOf(Aksi("Mulai tur", "aksi:tur"))),
 
         "offline_privasi" to Meta("Lainnya", "Perlu internet? Rekaman disimpan?"),
         "ios" to Meta("Lainnya", "HP apa saja yang didukung?"),
@@ -496,6 +505,52 @@ object KnowledgeBase {
             ),
             "Chirp adalah nada singkat (30 ms) yang frekuensinya menyapu dari 2 ke 6 kHz. Bentuk khusus ini memudahkan aplikasi menemukan saat tibanya bunyi " +
                 "dengan ketelitian puluhan mikrodetik lewat korelasi dengan template, jauh lebih tepat dari beep biasa."
+        ),
+
+        Entri(
+            "laporan",
+            listOf(
+                "cara membuat laporan praktikum", "bagaimana menyusun laporan", "format laporan praktikum",
+                "bikin laporan gimana", "isi laporan apa saja", "struktur laporan", "laporan praktikum",
+            ),
+            "Buka menu Laporan. Aku membimbingmu bagian demi bagian: identitas, judul, tujuan, dasar teori, alat, langkah kerja, " +
+                "data, analisis, pembahasan, kesimpulan, dan daftar pustaka. Tabel data dan hitungan analisis terisi otomatis dari " +
+                "pengukuranmu. Ketuk Periksa di tiap bagian untuk mendapat saran, lalu buka pratinjau dan salin ke Word."
+        ),
+
+        Entri(
+            "lap_pembahasan",
+            listOf("cara menulis pembahasan", "pembahasan isinya apa", "pembahasan laporan", "apa yang dibahas di pembahasan"),
+            "Pembahasan menjelaskan arti hasilmu, bukan mengulang angka. Jawab lima hal: (1) apakah grafik linear, lihat R²; " +
+                "(2) berapa selisih v dengan teori dan apakah wajar; (3) sumber galatnya; (4) arti intersep atau koreksi geometri; " +
+                "(5) saran agar lebih teliti. Di menu Laporan ada tombol \"Beri kerangka\" berisi angka-angkamu."
+        ),
+
+        Entri(
+            "lap_kesimpulan",
+            listOf("cara menulis kesimpulan", "kesimpulan isinya apa", "kesimpulan laporan", "contoh kesimpulan"),
+            "Kesimpulan menjawab setiap tujuan, satu poin per tujuan, lengkap dengan angkanya. Contoh: \"Cepat rambat bunyi di udara " +
+                "pada 27 °C adalah (346,0 ± 0,3) m/s, berbeda 0,4% dari teori.\" Jangan menambah hal baru yang belum dibahas."
+        ),
+
+        Entri(
+            "lap_word",
+            listOf("cara memindahkan laporan ke word", "salin laporan ke word", "laporan ke word", "export ke word", "copy laporan", "simpan laporan"),
+            "Di menu Laporan, ketuk \"Pratinjau & salin laporan\", lalu \"Salin laporan\". Tempel (paste) di Word atau Google Docs. " +
+                "Laporan juga bisa dibagikan atau disimpan sebagai file .md."
+        ),
+
+        Entri(
+            "lap_premium",
+            listOf("laporan pakai ai", "premium itu apa", "ekspor word ai", "laporan otomatis ai", "bayar laporan", "file docx"),
+            "Ekspor Word dengan AI (premium, Rp5.000 per laporan) sedang disiapkan. Nanti AI merapikan bahasa laporan dari data dan " +
+                "tulisanmu, lalu menyusunnya menjadi file Word. Sementara itu, laporan lengkap bisa disalin gratis dari menu Laporan."
+        ),
+
+        Entri(
+            "tur",
+            listOf("ulangi tur", "tur aplikasi", "tutorial aplikasi", "perkenalan fitur", "tunjukkan fitur aplikasi"),
+            "Tentu! Aku akan mengajakmu berkeliling lagi: Siapkan, Ukur, Hasil, Laporan, dan cara bertanya padaku."
         ),
 
         Entri(
