@@ -566,7 +566,9 @@ object KnowledgeBase {
             "suara_gelo",
             listOf("ganti suara kak gelo", "ubah suara tutor", "suaranya terlalu cepat", "suara kak gelo aneh", "atur suara"),
             "Di layar Kak Gelo, ketuk \"⚙ Atur suara\". Kamu bisa memilih gaya (bawaan, berat & tenang, ceria, pelan & jelas), mengatur nada dan " +
-                "kecepatan, serta memilih suara bahasa Indonesia yang terpasang di HP. Suara meniru orang sungguhan tidak tersedia."
+                "kecepatan, serta memilih suara bahasa Indonesia yang terpasang di HP. Kamu juga bisa merekam suara asli (suaramu sendiri atau " +
+                "pengisi suara yang setuju) untuk sapaan, tur, dan panduan laporan lewat \"Rekam suara pengisi suara\". Suara yang meniru " +
+                "orang lain atau tokoh publik tidak tersedia."
         ),
 
         Entri(

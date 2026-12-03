@@ -282,6 +282,13 @@ Materi Bab 1 juga ditambah taraf intensitas: persamaan, tabel contoh, dan contoh
 
 Di layar Kak Gelo, tombol **⚙ Atur suara** membuka pilihan gaya (bawaan, berat & tenang, ceria, pelan & jelas), penggeser nada dan kecepatan (0,5–2×), serta pilihan suara bahasa Indonesia yang terpasang di HP. Semuanya bekerja offline. Suara yang meniru orang sungguhan sengaja tidak disediakan.
 
+**Rekam suara pengisi suara.** Di layar *Suara Kak Gelo* (dari ⚙ Atur suara), pengguna bisa merekam suara asli untuk 22 kalimat tetap Kak Gelo: sapaan, 10 langkah tur, dan 11 panduan laporan.
+
+- Wajib mencentang **persetujuan pemilik suara**: suara itu milik sendiri atau pemiliknya sudah memberi izin, dan bukan tiruan suara orang lain atau tokoh publik. Nama pengisi suara bisa dicatat.
+- Tiap kalimat punya tombol Rekam, Putar, dan Hapus (AAC 44,1 kHz, maksimal 30 detik). Rekaman disimpan hanya di HP itu.
+- Saat sakelar *Pakai rekaman* aktif, Kak Gelo memutar rekaman itu (mulut avatar ikut bergerak) menggantikan suara HP. Kalimat dinamis, seperti jawaban tutor dan kuis, tetap memakai Text-to-Speech.
+- Setiap rekaman menyimpan teks yang dibaca saat direkam. Kalau teks kalimatnya berubah di versi baru, rekaman lama otomatis tidak dipakai dan ditandai "rekam ulang".
+
 ### Praktikum per peran
 
 Di tab **Praktikum**, tiap HP memilih peran, lalu masuk ke halaman sendiri yang berisi langkah bernomor. Langkah yang sudah beres otomatis tercentang hijau, dan langkah berikutnya terbuka sendiri.

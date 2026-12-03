@@ -343,6 +343,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         meterJalan = false // jangan biarkan mikrofon menyala di latar belakang
+        if (perekam != null) { hentikanRekam(); if (layar == "rekam_suara") main.post { tampil("rekam_suara") } }
     }
 
     @Deprecated("Deprecated in Java")
@@ -350,6 +351,7 @@ class MainActivity : Activity() {
         if (turIdx >= 0) { selesaiTur(); return }
         if (layar == "pratinjau") { tampil("laporan"); return }
         if (layar == "bab" || layar == "kuis" || layar == "desibel") { tampil("materi"); return }
+        if (layar == "rekam_suara") { tampil("tutor"); return }
         @Suppress("DEPRECATION")
         super.onBackPressed()
     }
@@ -519,7 +521,7 @@ class MainActivity : Activity() {
         }
         kartu.addView(kol, LinearLayout.LayoutParams(0, -2, 1f))
         jsTur("Avatar.setPose('idle');" + L.gestur)
-        ucapkan(L.judul + ". " + L.teks)
+        ucapkanKlip("tur_$turIdx", L.judul + ". " + L.teks)
         posisikanTur()
     }
 
@@ -559,7 +561,7 @@ class MainActivity : Activity() {
     private fun selesaiTur() {
         if (turIdx < 0) return
         turIdx = -1
-        tts?.stop()
+        hentikanSuara()
         turView?.let { lapisan.removeView(it) }
         turWeb?.destroy()
         turView = null; turKartu = null; turWeb = null; turWebSiap = false
@@ -601,6 +603,49 @@ class MainActivity : Activity() {
         }
     }
 
+    // ---------- rekaman suara pengisi suara (dengan persetujuan) untuk kalimat tetap Kak Gelo ----------
+    private var pemutar: android.media.MediaPlayer? = null
+    private val SAPA = "Halo! Aku Kak Gelo, tutor SonaLab. Ketuk topik di bawah, atau ketik pertanyaanmu."
+
+    private fun berkasKlip(id: String) = java.io.File(java.io.File(filesDir, "suara").apply { mkdirs() }, "$id.m4a")
+
+    /** Rekaman dipakai hanya bila: pengguna menyetujui, mengaktifkan, berkas ada, dan teksnya belum berubah sejak direkam. */
+    private fun klipSiap(id: String, teks: String): Boolean {
+        val f = berkasKlip(id)
+        return spL().getBoolean("suara_setuju", false) && spL().getBoolean("suara_rekaman", false) &&
+            f.exists() && f.length() > 0 && spL().getString("klip_teks_$id", null) == teks
+    }
+
+    private fun hentikanSuara() {
+        tts?.stop()
+        pemutar?.let { try { it.stop() } catch (_: Exception) {}; it.release() }
+        pemutar = null
+    }
+
+    /** Kalimat tetap: putar rekaman pengisi suara bila tersedia, selain itu TextToSpeech. */
+    private fun ucapkanKlip(id: String, teks: String) {
+        if (suaraTutor && !sedangUkur && klipSiap(id, teks)) putarBerkas(berkasKlip(id)) else ucapkan(teks)
+    }
+
+    private fun putarBerkas(f: java.io.File) {
+        hentikanSuara()
+        try {
+            val mp = android.media.MediaPlayer()
+            mp.setDataSource(f.absolutePath)
+            mp.setOnCompletionListener { p ->
+                jsBicara("Avatar.talkStop()")
+                p.release()
+                if (pemutar === p) pemutar = null
+            }
+            mp.prepare()
+            mp.start()
+            pemutar = mp
+            jsBicara("Avatar.talkStart()")
+        } catch (_: Exception) {
+            pemutar = null
+        }
+    }
+
     /** Gerak mulut dikirim ke avatar yang sedang berbicara: avatar tur bila tur aktif, selain itu avatar layar. */
     private fun jsBicara(perintah: String) {
         if (turIdx >= 0) jsTur(perintah) else js(perintah)
@@ -627,10 +672,11 @@ class MainActivity : Activity() {
         // "siapkan" & "ukur" (nama lama, masih dipakai tombol aksi tutor/materi) -> layar Praktikum
         val id = if (idMinta == "siapkan" || idMinta == "ukur") "praktikum" else idMinta
         if (id != "desibel") meterJalan = false // mikrofon meter hanya hidup di layar Desibel
+        if (id != "rekam_suara") hentikanRekam()
         layar = id
         statusTv = null
         tutorTanya = null
-        tts?.stop()
+        hentikanSuara()
         val webLama = avatarWeb
         avatarWeb = null
         avatarSiap = false
@@ -650,6 +696,7 @@ class MainActivity : Activity() {
                 "bab" -> layarBab()
                 "kuis" -> layarKuis()
                 "desibel" -> layarDesibel()
+                "rekam_suara" -> layarRekamSuara()
                 "sambutan" -> layarSambutan()
                 else -> layarMateri()
             }
@@ -1933,7 +1980,7 @@ class MainActivity : Activity() {
         val tombolSuara = pil(if (suaraTutor) "\uD83D\uDD0A Suara nyala" else "\uD83D\uDD07 Suara mati", false) {}
         tombolSuara.setOnClickListener {
             suaraTutor = !suaraTutor
-            if (!suaraTutor) { tts?.stop(); js("Avatar.talkStop()") }
+            if (!suaraTutor) { hentikanSuara(); js("Avatar.talkStop()") }
             tombolSuara.text = if (suaraTutor) "\uD83D\uDD0A Suara nyala" else "\uD83D\uDD07 Suara mati"
         }
         val kepala = LinearLayout(this).apply {
@@ -2072,7 +2119,12 @@ class MainActivity : Activity() {
         if (sapaBaru) {
             reaksi(null)
             // TTS butuh waktu siap; sapaan diucapkan setelah mesin suara selesai inisialisasi
-            main.postDelayed({ if (layar == "tutor" && idTertunda == null && turIdx < 0) ucapkan(chat.first().teks) }, 900)
+            main.postDelayed({
+                if (layar == "tutor" && idTertunda == null && turIdx < 0) {
+                    // rekaman sapaan (bila ada) menggantikan TTS untuk sapaan pembuka
+                    if (klipSiap("sapa", SAPA) && suaraTutor) putarBerkas(berkasKlip("sapa")) else ucapkan(chat.first().teks)
+                }
+            }, 900)
         } else {
             js("Avatar.setExpression('happy');Avatar.setPose('wave',1.8)")
         }
@@ -2329,6 +2381,7 @@ class MainActivity : Activity() {
         }
         Gaya.dialog(this, "Suara Kak Gelo", "Atur gaya bicara Kak Gelo. Perubahan langsung dipakai.", listOf(
             Gaya.Tombol("Coba suara", Gaya.Jenis.UTAMA, tutup = false) { terapkanSuara(); ucapkan("Halo! Aku Kak Gelo. Ayo kita ukur kecepatan bunyi bersama.") },
+            Gaya.Tombol("Rekam suara pengisi suara", Gaya.Jenis.BIASA) { tampil("rekam_suara") },
             Gaya.Tombol("Kembalikan bawaan", Gaya.Jenis.BIASA) {
                 spL().edit().remove("tts_nada").remove("tts_laju").remove("tts_suara").apply()
                 tts?.setPitch(1f); tts?.setSpeechRate(1f)
@@ -2336,6 +2389,193 @@ class MainActivity : Activity() {
             },
             Gaya.Tombol("Tutup", Gaya.Jenis.TEKS),
         ), label = "PENGATURAN", isi = isi).show()
+    }
+
+    // ---------- Rekam suara Kak Gelo (pengisi suara yang setuju) ----------
+    private var perekam: android.media.MediaRecorder? = null
+    private var rekamId: String? = null
+    private var rekamTeks: String? = null
+
+    /** (id, kelompok, teks) kalimat tetap yang bisa direkam. */
+    private fun daftarKalimat(): List<Triple<String, String, String>> =
+        listOf(Triple("sapa", "Sapaan", SAPA)) +
+            TUR.mapIndexed { i, l -> Triple("tur_$i", "Tur · langkah ${i + 1}", l.judul + ". " + l.teks) } +
+            Laporan.BAGIAN.map { Triple("lap_${it.id}", "Laporan · ${it.judul}", it.ucap) }
+
+    @SuppressLint("MissingPermission")
+    private fun mulaiRekam(id: String, teks: String) {
+        if (!spL().getBoolean("suara_setuju", false)) {
+            Gaya.dialog(this, "Centang persetujuan dulu", "Rekaman hanya boleh berisi suaramu sendiri, atau suara orang yang sudah memberi izin.",
+                listOf(Gaya.Tombol("Oke", Gaya.Jenis.UTAMA)), label = "SUARA KAK GELO").show()
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            tugasIzin = { mulaiRekam(id, teks) }
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 7)
+            return
+        }
+        hentikanRekam(); hentikanSuara()
+        val sementara = java.io.File(berkasKlip(id).parentFile, "$id.tmp.m4a")
+        try {
+            @Suppress("DEPRECATION")
+            val r = if (Build.VERSION.SDK_INT >= 31) android.media.MediaRecorder(this) else android.media.MediaRecorder()
+            r.setAudioSource(MediaRecorder.AudioSource.MIC)
+            r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+            r.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+            r.setAudioSamplingRate(44100)
+            r.setAudioChannels(1)
+            r.setAudioEncodingBitRate(96000)
+            r.setMaxDuration(30000)
+            r.setOutputFile(sementara.absolutePath)
+            r.setOnInfoListener { _, apa, _ ->
+                if (apa == android.media.MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) main.post { hentikanRekam(); tampil("rekam_suara") }
+            }
+            r.prepare()
+            r.start()
+            perekam = r; rekamId = id; rekamTeks = teks
+        } catch (e: Exception) {
+            perekam = null; rekamId = null
+            Toast.makeText(this, "Mikrofon tidak bisa dipakai: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+        tampil("rekam_suara")
+    }
+
+    /** Hentikan perekaman; rekaman yang cukup panjang disimpan menggantikan yang lama. */
+    private fun hentikanRekam() {
+        val r = perekam ?: return
+        val id = rekamId
+        val teks = rekamTeks
+        perekam = null; rekamId = null; rekamTeks = null
+        var ok = true
+        try { r.stop() } catch (_: Exception) { ok = false } // stop() gagal bila terlalu singkat
+        r.release()
+        if (id == null) return
+        val sementara = java.io.File(berkasKlip(id).parentFile, "$id.tmp.m4a")
+        if (ok && sementara.length() > 2000) {
+            sementara.renameTo(berkasKlip(id).also { it.delete() })
+            spL().edit().putString("klip_teks_$id", teks).apply()
+        } else {
+            sementara.delete()
+            main.post { Toast.makeText(this, "Rekaman terlalu singkat, coba lagi.", Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    private fun layarRekamSuara(): View {
+        suhuEt = null; jarakEts.clear()
+        val kol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(80))
+        }
+        kol.addView(baris(pil("‹ Kak Gelo", false) { tampil("tutor") }, spasi(berat = 1f), tv("PENGATURAN", 12f, true, TEKS_REDUP).apply { letterSpacing = 0.12f }))
+        kol.addView(tv("Suara Kak Gelo", 28f, tipis = true).apply { setPadding(0, dp(10), 0, 0) })
+        kol.addView(tv("Rekam suara asli untuk kalimat tetap Kak Gelo: sapaan, tur, dan panduan laporan. Kalimat lain tetap memakai suara HP.",
+            13.5f, warna = TEKS_REDUP).apply { setPadding(0, dp(2), 0, dp(14)); setLineSpacing(0f, 1.2f) })
+
+        // persetujuan (wajib)
+        val setuju = spL().getBoolean("suara_setuju", false)
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat(); setColor(if (setuju) 0x1434C759 else 0x14FF5A1F); setStroke(dp(1), if (setuju) 0x6634C759 else 0x66FF5A1F)
+            }
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            addView(tv(if (setuju) "✓" else "", 16f, true, BG2).apply {
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(6).toFloat()
+                    if (setuju) setColor(HIJAU) else { setColor(0x00000000); setStroke(dp(2), TEKS_REDUP) }
+                }
+            }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { topMargin = dp(2) })
+            addView(kolom(
+                tv("Persetujuan pemilik suara", 15f, true),
+                tv("Suara yang direkam adalah suaraku sendiri, atau pemiliknya sudah memberi izin. Bukan tiruan suara orang lain atau tokoh publik.",
+                    13f, warna = 0xFFC9CACF.toInt()).apply { setLineSpacing(0f, 1.2f); setPadding(0, dp(4), 0, 0) },
+            ).apply { setPadding(dp(12), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+            isClickable = true
+            setOnClickListener {
+                val baru = !setuju
+                spL().edit().putBoolean("suara_setuju", baru).apply { if (!baru) putBoolean("suara_rekaman", false) }.apply()
+                tampil("rekam_suara")
+            }
+            tag = "sorot:persetujuan_suara"
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+        // nama pengisi suara (dicatat bersama persetujuan)
+        val nama = masukan(spL().getString("suara_nama", "") ?: "", "Nama pengisi suara (opsional)").apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        }
+        simpanSaatKetik(nama, "suara_nama")
+        kol.addView(nama, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+
+        val kalimat = daftarKalimat()
+        val terekam = kalimat.count { (id, _, teks) -> berkasKlip(id).exists() && spL().getString("klip_teks_$id", null) == teks }
+        val pakai = spL().getBoolean("suara_rekaman", false)
+        kol.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = kaca(radius = 20)
+            setPadding(dp(16), dp(12), dp(12), dp(12))
+            addView(kolom(
+                tv("Pakai rekaman", 15f, true),
+                tv("$terekam dari ${kalimat.size} kalimat terekam", 12.5f, warna = if (terekam > 0) HIJAU else TEKS_REDUP),
+            ), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(sakelar(pakai && setuju))
+            isClickable = true
+            setOnClickListener {
+                if (!setuju) { Toast.makeText(this@MainActivity, "Centang persetujuan dulu.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+                spL().edit().putBoolean("suara_rekaman", !pakai).apply(); tampil("rekam_suara")
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        kol.addView(tv("Tips: ruangan hening, HP sekitar 20 cm dari mulut, baca teks persis seperti tertulis. Maksimal 30 detik per kalimat.",
+            12.5f, warna = TEKS_REDUP).apply { setPadding(dp(4), dp(4), dp(4), dp(12)); setLineSpacing(0f, 1.2f) })
+
+        var kelompokLalu = ""
+        kalimat.forEach { (id, kelompok, teks) ->
+            val grup = kelompok.substringBefore(" ·")
+            if (grup != kelompokLalu) {
+                kelompokLalu = grup
+                kol.addView(tv(grup.uppercase(), 12f, true, TEKS_REDUP).apply { letterSpacing = 0.1f; setPadding(dp(4), dp(10), 0, dp(8)) })
+            }
+            val ada = berkasKlip(id).exists()
+            val cocok = ada && spL().getString("klip_teks_$id", null) == teks
+            val sedangIni = rekamId == id
+            kol.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = if (sedangIni) GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0x1AFF5A1F); setStroke(dp(1), AKSEN) } else kaca(radius = 20)
+                setPadding(dp(16), dp(12), dp(14), dp(12))
+                addView(baris(
+                    tv(kelompok.substringAfter("· ", kelompok), 12f, true, TEKS_REDUP).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
+                    tv(when { sedangIni -> "● Merekam…"; cocok -> "✓ Terekam"; ada -> "Teks berubah, rekam ulang"; else -> "Belum" },
+                        12f, true, when { sedangIni -> AKSEN; cocok -> HIJAU; ada -> AKSEN_LEMBUT; else -> TEKS_REDUP }),
+                ))
+                addView(tv("“$teks”", 14.5f).apply { setLineSpacing(0f, 1.25f); setPadding(0, dp(6), 0, dp(10)) })
+                addView(baris(
+                    if (sedangIni) pil("■  Selesai", true) { hentikanRekam(); tampil("rekam_suara") }
+                    else pil(if (ada) "●  Rekam ulang" else "●  Rekam", !ada) { mulaiRekam(id, teks) },
+                    spasi(8),
+                    if (ada && !sedangIni) pil("▶  Putar", false) { putarBerkas(berkasKlip(id)) } else spasi(0),
+                    spasi(berat = 1f),
+                    if (ada && !sedangIni) tv("Hapus", 13f, warna = TEKS_REDUP).apply {
+                        setPadding(dp(10), dp(8), dp(4), dp(8)); isClickable = true
+                        setOnClickListener { berkasKlip(id).delete(); spL().edit().remove("klip_teks_$id").apply(); tampil("rekam_suara") }
+                    } else spasi(0),
+                ))
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+        if (terekam > 0) {
+            kol.addView(tombol("Hapus semua rekaman") {
+                Gaya.dialog(this, "Hapus semua rekaman?", "Semua rekaman suara Kak Gelo di HP ini akan dihapus.", listOf(
+                    Gaya.Tombol("Hapus semua", Gaya.Jenis.UTAMA) {
+                        java.io.File(filesDir, "suara").listFiles()?.forEach { it.delete() }
+                        val e = spL().edit(); kalimat.forEach { e.remove("klip_teks_${it.first}") }; e.apply()
+                        tampil("rekam_suara")
+                    },
+                    Gaya.Tombol("Batal", Gaya.Jenis.TEKS),
+                ), label = "SUARA KAK GELO").show()
+            })
+        }
+        return ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(kol) }
     }
 
     // ---------- Modul pembelajaran (Materi, Bab, Kuis) ----------
@@ -3016,7 +3256,7 @@ class MainActivity : Activity() {
         gulir.post { kartuView[id]?.let { gulir.smoothScrollTo(0, it.top - dp(8)) } }
         val b = Laporan.bagian(id)
         js("Avatar.gesture('explain','happy',null,3)")
-        if (turIdx < 0) ucapkan(b.ucap)
+        if (turIdx < 0) ucapkanKlip("lap_${b.id}", b.ucap)
     }
 
     private fun mdLaporan() = Laporan.susun(lapIdentitas(), lapIsiSemua(), Laporan.ringkas(data, suhu))
