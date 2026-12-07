@@ -19,6 +19,7 @@ object AlurPraktikum {
         val tersambung: Boolean,
         val jumlahPenerima: Int, // di Pengirim
         val jarakOk: Boolean,    // semua Penerima punya jarak valid
+        /** Banyak jarak berbeda yang sudah punya data (ulangan di jarak sama dihitung satu). */
         val nData: Int,
     )
 
@@ -36,7 +37,7 @@ object AlurPraktikum {
                 if (adaPenerima) "${k.jumlahPenerima} Penerima tersambung" else "Penerima memilih nama HP ini"),
             Langkah("jarak", "Suhu & jarak", adaPenerima && k.jarakOk,
                 if (adaPenerima && k.jarakOk) "Jarak sudah diisi" else "Ukur dengan meteran, isi dalam meter"),
-            Langkah("ukur", "Ukur", k.nData >= 4, "${k.nData} titik tercatat · target 4–6 jarak"),
+            Langkah("ukur", "Ukur", k.nData >= 4, "${k.nData} jarak tercatat · target 4–6 jarak"),
         )
     }
 

@@ -188,7 +188,7 @@ HP 1 menjadi **pusat** dan bisa disambungi sampai **tiga HP pemancar** (HP 2, HP
 2. **Ikuti langkah bernomor** di tiap HP: nyalakan Bluetooth dan beri izin, lalu pasangkan HP (sekali saja). Setelah itu, Penerima mengetuk nama HP Pengirim.
 3. **Atur posisi:** letakkan HP berhadapan pada tinggi yang sama, bagian speaker/mic saling menghadap. Ukur jarak `D` dari speaker ke speaker.
 4. **Ukur:** di HP Pengirim, isi suhu dan `D` (tombol − / +), lalu tekan **Mulai**. Semua HP menghitung mundur 3 detik, merekam sekitar 5 detik sambil bergantian berbunyi, lalu bertukar hasil lewat Bluetooth. Satu titik data `(D, dt)` per Penerima tercatat otomatis.
-5. **Ulangi** di 4–6 jarak berbeda. Ketuk saran jarak berikutnya yang muncul, misalnya 1, 2, 3, 4, lalu 5 m.
+5. **Ulangi** di 4–6 jarak berbeda dengan 3 ulangan tiap jarak. Ikuti *Rencana pengambilan data* (1, 2, 3, 4, 5 m); ulangan berjalan otomatis setelah Mulai ditekan.
 6. **Hasil:** baca v, ralat, R², koreksi geometri, dan selisih terhadap teori. Hapus titik yang menyimpang lalu ulangi bila perlu.
 7. **Bagikan CSV** untuk laporan.
 
@@ -250,24 +250,28 @@ Hasil uji pencocokan: set uji terpisah (pertanyaan yang tidak dipakai untuk meny
 
 ### Modul pembelajaran (menu Materi)
 
-Modul **Gelombang Bunyi dan Cepat Rambatnya** berisi 5 tujuan pembelajaran dan 6 bab singkat (4–7 menit per bab):
+Modul **Gelombang Bunyi** mengikuti cakupan Fisika SMA kelas XI (KD 3.10 Kurikulum 2013 / Kurikulum Merdeka fase F), lalu ditutup dua bab praktikum SonaLab. Isinya 7 tujuan pembelajaran dan 9 bab:
 
-| Bab | Isi |
-|---|---|
-| 1. Gelombang Bunyi | gelombang mekanik longitudinal, rapatan dan regangan (ilustrasi bergerak), v = λf |
-| 2. Cepat Rambat Bunyi | v = s/t, pengaruh medium dan suhu, v = 331,3 √(1 + T/273,15), hal yang tidak berpengaruh |
-| 3. Pengirim dan Penerima Bergantian | masalah jam, Δt_A + Δt_B = 2D/v (diagram bergerak), chirp, kaitan dengan sonar dan radar |
-| 4. Analisis Data | regresi Δt = a + bD, v = 2000/b, ralat, R², galat |
-| 5. Hipotesis dan Variabel | H1–H5, variabel bebas, terikat, dan kontrol |
-| 6. Penerapan | sonar, USG, ekolokasi, sensor parkir, mengapa HP tidak bisa mengukur kedalaman air |
+| Bab | Isi | Rumus utama |
+|---|---|---|
+| 1. Hakikat Gelombang Bunyi | gelombang mekanik longitudinal, rapatan–regangan (ilustrasi bergerak), tinggi nada / kuat bunyi / timbre, infrasonik–audiosonik–ultrasonik | v = λf, T = 1/f |
+| 2. Cepat Rambat Bunyi | pengaruh medium dan suhu, hal yang tidak berpengaruh | v = s/t, v = √(E/ρ), v = √(B/ρ), v = √(γRT/M), v ≈ 331 + 0,6T |
+| 3. Sifat-sifat Bunyi | pemantulan (gema, gaung), pembiasan, difraksi, interferensi, pelayangan | d = vt/2, Δs = nλ, Δs = (n + ½)λ, f_L = \|f₁ − f₂\| |
+| 4. Dawai dan Pipa Organa | nada dasar dan nada atas, resonansi, tabung resonansi | v = √(F/μ), f_n = (n+1)v/2L, f_n = (2n+1)v/4L |
+| 5. Intensitas dan Taraf Intensitas | desibel, banyak sumber, pengaruh jarak | I = P/4πr², TI = 10 log(I/I₀), TI_n = TI₁ + 10 log n, TI₂ = TI₁ − 20 log(r₂/r₁) |
+| 6. Efek Doppler | sirene ambulans, aturan tanda | f_p = (v + v_p)/(v − v_s) · f_s |
+| 7. Penerapan | sonar, USG, ekolokasi, sensor parkir, uji retak logam, batas HP | d = vt/2 |
+| 8. Praktikum: Pengirim dan Penerima | metode dua arah, tips pengambilan data | Δt_A + Δt_B = 2D/v |
+| 9. Praktikum: Analisis Data | regresi, ralat, R², galat, hipotesis H1–H5, variabel | v = 2000/b, Δv = v·Δb/b |
 
-- Tiap bab memuat kartu persamaan dengan keterangan simbol, contoh soal dengan pembahasan yang bisa dibuka, kotak info yang langsung membuka layar praktikum, dan tombol **Bacakan oleh Kak Gelo**.
-- Angka di contoh soal dihitung dengan rumus yang sama dengan aplikasi, bukan diketik manual.
-- **Kuis 10 soal** pilihan ganda: jawaban langsung diberi warna benar atau salah beserta pembahasannya, Kak Gelo bereaksi, dan skor terbaik disimpan.
-- Kemajuan baca (bab selesai) dan skor terbaik tampil di kartu modul.
+- Penjelasan memakai bahasa sehari-hari dan contoh dekat siswa (petir dan guntur, sirene ambulans, gitar, seruling, studio musik).
+- **Kartu rumus** dengan keterangan tiap simbol, plus **Kumpulan rumus** yang mengumpulkan 32 persamaan dari semua bab dalam satu halaman.
+- **Contoh soal** dengan pembahasan langkah demi langkah yang bisa dibuka (17 contoh).
+- **Latihan soal** pilihan ganda di setiap bab (25 soal) yang langsung diberi warna benar/salah, pembahasan, dan reaksi Kak Gelo.
+- **Kuis akhir 15 soal** yang mencakup semua bab, dengan skor terbaik tersimpan.
+- Angka di contoh, latihan, dan kuis dihitung dengan rumus yang sama di kode, dan kunci jawabannya diperiksa ulang oleh tes otomatis (`MateriTest`).
 
 Navigasi bawah mengikuti alur belajar: **Materi → Praktikum → Hasil → Laporan**. Kak Gelo bisa dipanggil dari layar mana pun lewat tombol oranye melayang.
-
 ### Pengukur desibel (Materi → Alat)
 
 - Meter setengah lingkaran 0–120 dB yang bergerak langsung dari mikrofon (blok 100 ms, RMS → dBFS → perkiraan dB SPL). Warnanya hijau di bawah 70 dB, oranye untuk 70–85 dB, dan merah di atas 85 dB. Ada penanda nilai maksimum, serta angka min, rata-rata, dan maks.
@@ -276,19 +280,11 @@ Navigasi bawah mengikuti alur belajar: **Materi → Praktikum → Hasil → Lapo
 - **Kalibrasi**: mikrofon HP tidak dikalibrasi pabrik, jadi angka dB adalah **perkiraan** (koreksi bawaan +105 dB terhadap dBFS). Bila punya sound level meter, koreksi bisa digeser ±1 dB sampai angkanya cocok.
 - Mikrofon hanya menyala di layar ini dan otomatis berhenti saat pindah layar atau app ditinggalkan.
 
-Materi Bab 1 juga ditambah taraf intensitas: persamaan, tabel contoh, dan contoh soal (60 dB → I = 10⁻⁶ W/m²).
+Taraf intensitas dibahas lengkap di Materi Bab 5, dengan tombol langsung ke alat ini.
 
 ### Suara Kak Gelo
 
-Di layar Kak Gelo, tombol **⚙ Atur suara** membuka pilihan gaya (bawaan, berat & tenang, ceria, pelan & jelas), penggeser nada dan kecepatan (0,5–2×), serta pilihan suara bahasa Indonesia yang terpasang di HP. Semuanya bekerja offline. Suara yang meniru orang sungguhan sengaja tidak disediakan.
-
-**Rekam suara pengisi suara.** Di layar *Suara Kak Gelo* (dari ⚙ Atur suara), pengguna bisa merekam suara asli untuk 22 kalimat tetap Kak Gelo: sapaan, 10 langkah tur, dan 11 panduan laporan.
-
-- Wajib mencentang **persetujuan pemilik suara**: suara itu milik sendiri atau pemiliknya sudah memberi izin, dan bukan tiruan suara orang lain atau tokoh publik. Nama pengisi suara bisa dicatat.
-- Tiap kalimat punya tombol Rekam, Putar, dan Hapus (AAC 44,1 kHz, maksimal 30 detik). Rekaman disimpan hanya di HP itu.
-- Saat sakelar *Pakai rekaman* aktif, Kak Gelo memutar rekaman itu (mulut avatar ikut bergerak) menggantikan suara HP. Kalimat dinamis, seperti jawaban tutor dan kuis, tetap memakai Text-to-Speech.
-- Setiap rekaman menyimpan teks yang dibaca saat direkam. Kalau teks kalimatnya berubah di versi baru, rekaman lama otomatis tidak dipakai dan ditandai "rekam ulang".
-
+Suara Kak Gelo **ditetapkan** dan tidak bisa diubah: suara bahasa Indonesia ke-6 yang terpasang di HP (urut nama), dengan nada dan kecepatan normal. Ini sama dengan "Suara 6" di versi 1.6–1.7. Bila HP tidak punya suara ke-6, Kak Gelo memakai suara bahasa Indonesia bawaan HP. Pengguna hanya bisa menyalakan atau mematikan suara (tombol *Suara nyala/mati* di layar Kak Gelo).
 ### Praktikum per peran
 
 Di tab **Praktikum**, tiap HP memilih peran, lalu masuk ke halaman sendiri yang berisi langkah bernomor. Langkah yang sudah beres otomatis tercentang hijau, dan langkah berikutnya terbuka sendiri.
@@ -299,10 +295,23 @@ Di tab **Praktikum**, tiap HP memilih peran, lalu masuk ke halaman sendiri yang 
 | ② Pasangkan HP: nama HP ini ditampilkan, panduan pairing 3 langkah, tombol *Buat HP ini terlihat* | ② Pasangkan HP |
 | ③ Tunggu Penerima: mulai menunggu otomatis, daftar Penerima yang tersambung | ③ Sambungkan ke Pengirim: ketuk nama HP Pengirim dari daftar (HP di atas, earbuds dan sejenisnya diredupkan) |
 | ④ Suhu & jarak: tombol − / + (0,5 m per ketuk), satu kolom jarak per Penerima | ④ Siap diukur: petunjuk posisi HP, status pengukuran, dan hasil yang ikut tersimpan |
-| ⑤ Ukur: tombol Mulai, alur tahap pengirim → penerima, **saran jarak berikutnya** yang bisa dipakai sekali ketuk, variasi bunyi (opsional) | |
+| ⑤ Ukur: **rencana pengambilan data**, tombol Mulai dengan **ulangan otomatis**, checklist sebelum mengukur, alur tahap pengirim → penerima, variasi bunyi (opsional) | |
 
-Nama peran menunjukkan HP mana yang memulai dan mengatur. Saat mengukur, kedua HP tetap bergantian mengirim dan menerima bunyi (lihat Materi bab 3).
+Nama peran menunjukkan HP mana yang memulai dan mengatur. Saat mengukur, kedua HP tetap bergantian mengirim dan menerima bunyi (lihat Materi bab 8).
 
+### Pengambilan dan pengolahan data
+
+- **Rencana pengambilan data**: lima jarak target (1–5 m) ditampilkan sebagai kotak dengan hitungan ulangan, misalnya "2/3", lalu berubah hijau ✓ bila lengkap. Ketuk sebuah jarak untuk langsung memakainya. Jarak berikutnya yang perlu diambil ditandai.
+- **Ulangan otomatis 1× / 3× / 5× per jarak**: sekali tekan Mulai, SonaLab mengukur beberapa kali berturut-turut di jarak yang sama dengan jeda 3 detik. Ketuk ■ untuk berhenti.
+- **Kualitas sinyal** tiap titik (kuat / cukup / lemah), diambil dari rasio puncak bunyi terhadap derau di kedua arah. Bila lemah, muncul saran untuk menaikkan kenyaringan atau mengarahkan speaker.
+- **Suhu dicatat per titik**, lalu ikut ke tabel, CSV, dan laporan.
+- **Checklist sebelum Mulai**: jarak speaker ke speaker, posisi HP, volume, pantulan, dan kondisi hening.
+- **Layar Hasil**:
+  - *Ringkasan per jarak* menampilkan banyak ulangan, Δt rata-rata ± simpangan baku, dan v terkoreksi, beserta catatan bila ulangan kurang konsisten.
+  - **Titik yang menyimpang** dari garis regresi ditandai oranye. Deteksinya memakai median dan MAD sisa regresi, sehingga tidak mudah terkecoh oleh satu titik salah.
+  - Ketuk titik untuk **memperbaiki jarak yang salah ketik** atau menghapusnya. Penghapusan bisa **dibatalkan**.
+  - Tombol *Kosongkan* kini meminta konfirmasi dan menawarkan *Bagikan CSV dulu*.
+- Laporan otomatis menambahkan tabel *rata-rata tiap jarak* bila ada ulangan.
 ### Tur terpandu
 
 Saat aplikasi pertama dibuka, setelah tiga slide sambutan, Kak Gelo mengajak pengguna berkeliling dalam 10 langkah: menu Materi, peran Pengirim dan Penerima, langkah bernomor, hasil dan grafik, laporan, dan cara bertanya. Langkah teknis di dalam praktikum (Bluetooth, jarak, Mulai) dipandu langsung oleh halaman tiap peran. Layar diredupkan, bagian yang dijelaskan disorot dengan cincin oranye, dan Kak Gelo memperagakan gestur yang sesuai sambil membacakan penjelasannya. Tur bisa dilewati, diulang dari layar Kak Gelo, atau dipanggil dengan mengetik "ulangi tur".
@@ -382,9 +391,9 @@ SONA LAB/
 │       │   ├── Desibel.kt         RMS -> dBFS -> perkiraan dB SPL, taraf intensitas, rujukan
 │       │   ├── MeterView.kt       meter desibel setengah lingkaran
 │       │   ├── Gaya.kt            dialog & bilah progres bertema SonaLab
-│       │   ├── Materi.kt          modul pembelajaran: 6 bab, persamaan, contoh soal, kuis
+│       │   ├── Materi.kt          modul gelombang bunyi SMA: 9 bab, rumus, contoh soal, latihan, kuis
 │       │   ├── IlustrasiView.kt   ilustrasi bergerak (rapatan-regangan, tahap pengirim-penerima)
-│       │   ├── Percobaan.kt       titik data + variasi, protokol pesan Bluetooth, perbandingan variasi
+│       │   ├── Percobaan.kt       titik data (+ variasi, suhu), protokol Bluetooth, ringkasan per jarak, titik menyimpang, rencana
 │       │   ├── Laporan.kt         bagian laporan, panduan, pemeriksa isi, Markdown & HTML
 │       │   ├── TurView.kt         lapisan tur terpandu (redup + sorotan)
 │       │   ├── Pembaru.kt         cek & pasang pembaruan dari GitHub Releases
@@ -394,7 +403,8 @@ SONA LAB/
 │       ├── main/assets/gelo.html  avatar versi aplikasi (tanpa panel demo)
 │       └── test/java/id/sonalab/
 │           ├── MultiHpTest.kt     simulasi 4 HP + 36 kombinasi variasi bunyi, protokol, penyimpanan
-│           ├── MateriTest.kt      struktur modul, kunci kuis diperiksa ulang dengan rumus
+│           ├── MateriTest.kt      struktur modul, kunci latihan & kuis diperiksa ulang dengan rumus
+│           ├── DataPraktikumTest.kt  ringkasan per jarak, titik menyimpang, rencana, suhu, protokol
 │           ├── AlurPraktikumTest.kt  urutan langkah per peran, input jarak, saran jarak
 │           ├── DesibelTest.kt     sinus skala penuh = −3 dBFS, kenyaringan chirp, β ↔ I
 │           ├── LaporanTest.kt     hitungan, pemeriksa, penyusun Markdown/HTML laporan

@@ -167,7 +167,15 @@ object Ranging {
         return if (d == 0.0) i.toDouble() else i + 0.5 * (y0 - y2) / d
     }
 
-    class Hasil(val ok: Boolean, val selangMs: Double = 0.0, val alasan: String = "")
+    /** rasio = kuat puncak bunyi HP lain dibanding derau latar (makin besar makin jelas). */
+    class Hasil(val ok: Boolean, val selangMs: Double = 0.0, val alasan: String = "", val rasio: Double = 0.0)
+
+    /** Label kualitas sinyal dari rasio puncak/derau. */
+    fun kualitas(rasio: Double) = when {
+        rasio >= 30 -> "kuat"
+        rasio >= 14 -> "cukup"
+        else -> "lemah"
+    }
 
     /**
      * Tepi depan: pantulan bisa lebih kuat dari bunyi langsung. Ambil puncak lokal paling awal
@@ -209,7 +217,7 @@ object Ranging {
         }
         val ts = halusi(env, tepiDepan(env, s.idx, sr)) / sr
         val tl = halusi(env, tepiDepan(env, l.idx, sr)) / sr
-        return Hasil(true, selangMs = (tl - ts) * 1000.0)
+        return Hasil(true, selangMs = (tl - ts) * 1000.0, rasio = l.maks / lantai)
     }
 
     /**
@@ -239,7 +247,7 @@ object Ranging {
                 Hasil(false, alasan = "Bunyi HP ${j + 1} tidak terdeteksi. Naikkan kenyaringan, arahkan speaker, atau dekatkan.")
             } else {
                 val tl = halusi(env, tepiDepan(env, p.idx, sr)) / sr
-                Hasil(true, selangMs = (tl - ts) * 1000.0)
+                Hasil(true, selangMs = (tl - ts) * 1000.0, rasio = p.maks / lantai)
             }
         }
     }

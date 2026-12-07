@@ -565,18 +565,19 @@ object KnowledgeBase {
         Entri(
             "suara_gelo",
             listOf("ganti suara kak gelo", "ubah suara tutor", "suaranya terlalu cepat", "suara kak gelo aneh", "atur suara"),
-            "Di layar Kak Gelo, ketuk \"⚙ Atur suara\". Kamu bisa memilih gaya (bawaan, berat & tenang, ceria, pelan & jelas), mengatur nada dan " +
-                "kecepatan, serta memilih suara bahasa Indonesia yang terpasang di HP. Kamu juga bisa merekam suara asli (suaramu sendiri atau " +
-                "pengisi suara yang setuju) untuk sapaan, tur, dan panduan laporan lewat \"Rekam suara pengisi suara\". Suara yang meniru " +
-                "orang lain atau tokoh publik tidak tersedia."
+            "Suara Kak Gelo sudah ditetapkan (suara bahasa Indonesia ke-6 di HP) supaya selalu sama, jadi tidak bisa diubah. " +
+                "Kalau suaranya mengganggu, ketuk tombol \"Suara nyala\" di layar Kak Gelo untuk mematikannya; Kak Gelo tetap bergerak tanpa suara. " +
+                "Kalau HP belum punya suara bahasa Indonesia, pasang lewat Pengaturan > Bahasa > Text-to-speech."
         ),
 
         Entri(
             "materi",
-            listOf("mau belajar materi", "materi gelombang bunyi", "modul pembelajaran", "ada materinya", "latihan soal", "kuis"),
-            "Buka menu Materi. Ada enam bab: gelombang bunyi, cepat rambat bunyi, metode pengirim–penerima bergantian, analisis data, " +
-                "hipotesis dan variabel, serta penerapan (sonar, USG, kelelawar). Tiap bab berisi persamaan, ilustrasi bergerak, dan " +
-                "contoh soal dengan pembahasan. Di akhir ada kuis 10 soal."
+            listOf("mau belajar materi", "materi gelombang bunyi", "modul pembelajaran", "ada materinya", "latihan soal", "kuis",
+                "rumus gelombang bunyi", "materi sma bunyi"),
+            "Buka menu Materi. Ada tujuh bab materi gelombang bunyi SMA kelas XI: hakikat bunyi, cepat rambat, sifat bunyi (pemantulan, " +
+                "pembiasan, difraksi, interferensi, pelayangan), dawai dan pipa organa, intensitas dan taraf intensitas, efek Doppler, serta " +
+                "penerapan. Ditambah dua bab praktikum SonaLab. Tiap bab punya rumus, contoh soal berpembahasan, dan latihan soal yang langsung " +
+                "dikoreksi. Ada juga Kumpulan rumus dan kuis 15 soal."
         ),
 
         Entri(

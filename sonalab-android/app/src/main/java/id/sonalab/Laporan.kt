@@ -213,6 +213,16 @@ object Laporan {
             sb.append("\n")
         }
         sb.append("\nΔt adalah jumlah selang waktu yang diukur HP 1 dan HP pasangannya (waktu tempuh dua arah).")
+        // rata-rata tiap jarak bila ada ulangan
+        val grup = DataPraktikum.perJarak(r.data, r.reg?.a)
+        if (grup.any { it.n > 1 }) {
+            sb.append("\n\nRata-rata tiap jarak (ulangan):\n\n")
+            sb.append("| Jarak D (m) | Ulangan | Δt rata-rata ± SD (ms) | v terkoreksi (m/s) |\n|---|---|---|---|\n")
+            grup.forEach { g ->
+                sb.append("| ${f(g.jarak, 3)} | ${g.n} | ${f(g.dtRata, 3)} ± ${f(g.dtSd, 3)} | ${g.vKoreksi?.let { f(it, 1) } ?: "-"} |\n")
+            }
+            sb.setLength(sb.length - 1)
+        }
         return sb.toString()
     }
 
