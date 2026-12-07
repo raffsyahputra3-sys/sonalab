@@ -113,10 +113,10 @@ object Materi {
                     )
                 ),
                 Blok.Persamaan(
-                    "v = λ · f", "Cepat rambat, panjang gelombang, frekuensi",
+                    "v = λ \\cdot f", "Cepat rambat, panjang gelombang, frekuensi",
                     listOf("v" to "cepat rambat (m/s)", "λ" to "panjang gelombang (m)", "f" to "frekuensi (Hz)"),
                 ),
-                Blok.Persamaan("T = 1 / f", "Periode", listOf("T" to "periode (s)")),
+                Blok.Persamaan("T = \\frac{1}{f}", "Periode", listOf("T" to "periode (s)")),
                 Blok.Sub("Tiga ciri bunyi"),
                 Blok.Tabel(
                     listOf("Yang kita dengar", "Ditentukan oleh"),
@@ -163,7 +163,7 @@ object Materi {
                     "Pernah melihat kilat dulu baru mendengar gunturnya? Itu karena cahaya jauh lebih cepat daripada bunyi. " +
                         "Bunyi di udara \"hanya\" sekitar 340 m/s, kira-kira 1.200 km/jam."
                 ),
-                Blok.Persamaan("v = s / t", "Cepat rambat", listOf("s" to "jarak tempuh (m)", "t" to "waktu tempuh (s)")),
+                Blok.Persamaan("v = \\frac{s}{t}", "Cepat rambat", listOf("s" to "jarak tempuh (m)", "t" to "waktu tempuh (s)")),
                 Blok.Paragraf(
                     "Cepat rambat bunyi bergantung pada mediumnya. Makin kaku (sulit dimampatkan) medium itu, makin cepat bunyi merambat. " +
                         "Itulah sebabnya bunyi paling cepat di zat padat, lalu cair, lalu gas."
@@ -172,13 +172,13 @@ object Materi {
                     listOf("Medium (± 20 °C)", "Cepat rambat"),
                     listOf(listOf("Udara", "± ${f(v20, 0)} m/s"), listOf("Air", "± 1.480 m/s"), listOf("Baja", "± 5.900 m/s")),
                 ),
-                Blok.Persamaan("v = √(E / ρ)", "Zat padat", listOf("E" to "modulus Young (Pa)", "ρ" to "massa jenis (kg/m³)")),
-                Blok.Persamaan("v = √(B / ρ)", "Zat cair", listOf("B" to "modulus Bulk (Pa)")),
-                Blok.Persamaan("v = √(γ R T / M)", "Gas",
+                Blok.Persamaan("v = \\sqrt{\\frac{E}{ρ}}", "Zat padat", listOf("E" to "modulus Young (Pa)", "ρ" to "massa jenis (kg/m³)")),
+                Blok.Persamaan("v = \\sqrt{\\frac{B}{ρ}}", "Zat cair", listOf("B" to "modulus Bulk (Pa)")),
+                Blok.Persamaan("v = \\sqrt{\\frac{γ R T}{M}}", "Gas",
                     listOf("γ" to "konstanta Laplace (udara 1,4)", "R" to "8,314 J/(mol·K)", "T" to "suhu mutlak (K)", "M" to "massa molar (kg/mol), udara 0,029")),
                 Blok.Paragraf("Untuk udara sehari-hari, cukup pakai rumus praktis berikut. Tiap naik 1 °C, bunyi lebih cepat sekitar 0,6 m/s:"),
-                Blok.Persamaan("v ≈ 331 + 0,6 · T", "Udara pada suhu T (°C)"),
-                Blok.Persamaan("v = 331,3 · √(1 + T / 273,15)", "Rumus lebih teliti (dipakai SonaLab sebagai v teori)"),
+                Blok.Persamaan("v ≈ 331 + 0,6 \\cdot T", "Udara pada suhu T (°C)"),
+                Blok.Persamaan("v = 331,3 \\cdot \\sqrt{1 + \\frac{T}{273,15}}", "Rumus lebih teliti (dipakai SonaLab sebagai v teori)"),
                 Blok.Contoh(
                     "Baja memiliki modulus Young 2 × 10¹¹ Pa dan massa jenis 8.000 kg/m³. Hitung cepat rambat bunyi di baja.",
                     "v = √(E/ρ) = √(2 × 10¹¹ / 8.000) = √(2,5 × 10⁷) = ${f(Kunci.vBaja, 0)} m/s.",
@@ -217,7 +217,7 @@ object Materi {
                         "(misalnya berteriak di depan tebing). Bila pantulan datang hampir bersamaan sehingga bunyi asli jadi tidak jelas, " +
                         "namanya gaung atau kerdam. Itulah sebabnya dinding studio dan bioskop dilapisi bahan peredam."
                 ),
-                Blok.Persamaan("d = v · t / 2", "Jarak dinding pemantul", listOf("t" to "waktu dari bunyi dikirim sampai pantulan kembali (s)", "2" to "karena bunyi pergi lalu pulang")),
+                Blok.Persamaan("d = \\frac{v \\cdot t}{2}", "Jarak dinding pemantul", listOf("t" to "waktu dari bunyi dikirim sampai pantulan kembali (s)", "2" to "karena bunyi pergi lalu pulang")),
                 Blok.Sub("2. Pembiasan"),
                 Blok.Paragraf(
                     "Bunyi berbelok saat melewati udara yang suhunya berbeda. Pada malam hari udara dekat tanah lebih dingin daripada udara di atasnya, " +
@@ -234,14 +234,14 @@ object Materi {
                         "(destruktif, terdengar pelan). Hasilnya bergantung pada selisih jarak tempuh Δs dari kedua sumber. Headphone peredam bising " +
                         "memanfaatkan interferensi destruktif."
                 ),
-                Blok.Persamaan("Δs = n · λ", "Interferensi konstruktif (menguat)", listOf("n" to "0, 1, 2, …")),
-                Blok.Persamaan("Δs = (n + ½) · λ", "Interferensi destruktif (melemah)"),
+                Blok.Persamaan("Δs = n \\cdot λ", "Interferensi konstruktif (menguat)", listOf("n" to "0, 1, 2, …")),
+                Blok.Persamaan("Δs = (n + \\frac{1}{2}) \\cdot λ", "Interferensi destruktif (melemah)"),
                 Blok.Sub("5. Pelayangan"),
                 Blok.Paragraf(
                     "Dua bunyi yang frekuensinya sedikit berbeda menghasilkan bunyi yang keras-pelan bergantian, seperti \"wuuung-wuuung\". " +
                         "Satu kali keras-pelan disebut satu layangan. Pemain gitar memakai pelayangan untuk menyetem senar."
                 ),
-                Blok.Persamaan("f_L = |f₁ − f₂|", "Frekuensi pelayangan", listOf("f_L" to "banyak layangan tiap detik (Hz)")),
+                Blok.Persamaan("f_L = |f_1 − f_2|", "Frekuensi pelayangan", listOf("f_L" to "banyak layangan tiap detik (Hz)")),
                 Blok.Contoh(
                     "Dua garpu tala bergetar bersamaan dengan frekuensi 440 Hz dan 444 Hz. Berapa frekuensi pelayangannya?",
                     "f_L = |440 − 444| = 4 Hz. Artinya terdengar 4 kali keras-pelan setiap detik.",
@@ -272,26 +272,26 @@ object Materi {
                 ),
                 Blok.Sub("Dawai (senar)"),
                 Blok.Paragraf("Kedua ujung senar terikat. Makin tegang dan makin ringan senar, makin cepat gelombangnya, sehingga nadanya makin tinggi."),
-                Blok.Persamaan("v = √(F / μ)", "Cepat rambat gelombang pada dawai",
+                Blok.Persamaan("v = \\sqrt{\\frac{F}{μ}}", "Cepat rambat gelombang pada dawai",
                     listOf("F" to "tegangan dawai (N)", "μ" to "massa per panjang = m/L (kg/m)")),
-                Blok.Persamaan("f_n = (n + 1) · v / 2L", "Frekuensi dawai",
+                Blok.Persamaan("f_n = (n + 1) \\frac{v}{2L}", "Frekuensi dawai",
                     listOf("n" to "0 = nada dasar, 1 = nada atas ke-1, …", "L" to "panjang dawai (m)")),
                 Blok.Paragraf("Perbandingan f₀ : f₁ : f₂ = 1 : 2 : 3."),
                 Blok.Sub("Pipa organa terbuka"),
                 Blok.Paragraf("Kedua ujung pipa terbuka (seperti seruling). Polanya sama dengan dawai:"),
-                Blok.Persamaan("f_n = (n + 1) · v / 2L", "Pipa organa terbuka", listOf("v" to "cepat rambat bunyi di udara (m/s)")),
+                Blok.Persamaan("f_n = (n + 1) \\frac{v}{2L}", "Pipa organa terbuka", listOf("v" to "cepat rambat bunyi di udara (m/s)")),
                 Blok.Paragraf("Perbandingan f₀ : f₁ : f₂ = 1 : 2 : 3."),
                 Blok.Sub("Pipa organa tertutup"),
                 Blok.Paragraf("Satu ujung tertutup (seperti botol yang ditiup). Hanya harmonik ganjil yang muncul:"),
-                Blok.Persamaan("f_n = (2n + 1) · v / 4L", "Pipa organa tertutup"),
+                Blok.Persamaan("f_n = (2n + 1) \\frac{v}{4L}", "Pipa organa tertutup"),
                 Blok.Paragraf("Perbandingan f₀ : f₁ : f₂ = 1 : 3 : 5."),
                 Blok.Sub("Resonansi kolom udara"),
                 Blok.Paragraf(
                     "Resonansi adalah ikut bergetarnya benda karena frekuensinya sama dengan sumber getar. Di sekolah, cepat rambat bunyi sering " +
                         "diukur dengan tabung resonansi: garpu tala didekatkan ke tabung berisi air, lalu panjang kolom udara diubah sampai bunyi terdengar paling keras."
                 ),
-                Blok.Persamaan("L_n = (2n + 1) · λ / 4", "Panjang kolom udara saat resonansi", listOf("n" to "0 = resonansi pertama, 1 = kedua, …")),
-                Blok.Persamaan("λ = 2 · (L₁ − L₀)", "Panjang gelombang dari dua resonansi berurutan"),
+                Blok.Persamaan("L_n = (2n + 1) \\frac{λ}{4}", "Panjang kolom udara saat resonansi", listOf("n" to "0 = resonansi pertama, 1 = kedua, …")),
+                Blok.Persamaan("λ = 2 (L_1 − L_0)", "Panjang gelombang dari dua resonansi berurutan"),
                 Blok.Contoh(
                     "Dawai sepanjang 1 m diberi tegangan 100 N. Massa per panjangnya 0,01 kg/m. Hitung frekuensi nada dasarnya.",
                     "v = √(F/μ) = √(100 / 0,01) = √10.000 = ${f(vDawai, 0)} m/s.\nf₀ = v / 2L = 100 / (2 × 1) = ${f(Kunci.dawaiF0, 0)} Hz.",
@@ -328,17 +328,17 @@ object Materi {
                     "Makin jauh dari speaker, suara makin pelan. Itu karena energi bunyi menyebar ke permukaan bola yang makin luas. " +
                         "Energi bunyi per detik per satuan luas disebut intensitas."
                 ),
-                Blok.Persamaan("I = P / A = P / (4π r²)", "Intensitas bunyi",
+                Blok.Persamaan("I = \\frac{P}{A} = \\frac{P}{4π r^2}", "Intensitas bunyi",
                     listOf("I" to "intensitas (W/m²)", "P" to "daya sumber (W)", "r" to "jarak dari sumber (m)")),
                 Blok.Paragraf(
                     "Telinga manusia sangat peka: dari bisikan sampai suara yang menyakitkan, intensitasnya berbeda satu triliun kali. " +
                         "Supaya angkanya mudah dipakai, kita memakai skala logaritma bernama taraf intensitas dengan satuan desibel (dB). " +
                         "Tiap naik 10 dB, intensitasnya 10 kali lipat."
                 ),
-                Blok.Persamaan("TI = 10 · log(I / I₀)", "Taraf intensitas",
-                    listOf("TI" to "taraf intensitas (dB)", "I₀" to "10⁻¹² W/m² (ambang pendengaran)")),
-                Blok.Persamaan("TI_n = TI₁ + 10 · log n", "n sumber bunyi identik dibunyikan bersamaan"),
-                Blok.Persamaan("TI₂ = TI₁ − 20 · log(r₂ / r₁)", "Taraf intensitas pada jarak berbeda"),
+                Blok.Persamaan("TI = 10 \\log \\frac{I}{I_0}", "Taraf intensitas",
+                    listOf("TI" to "taraf intensitas (dB)", "I_0" to "10⁻¹² W/m² (ambang pendengaran)")),
+                Blok.Persamaan("TI_n = TI_1 + 10 \\log n", "n sumber bunyi identik dibunyikan bersamaan"),
+                Blok.Persamaan("TI_2 = TI_1 − 20 \\log \\frac{r_2}{r_1}", "Taraf intensitas pada jarak berbeda"),
                 Blok.Tabel(
                     listOf("Sumber bunyi", "Taraf intensitas"),
                     Desibel.RUJUKAN.drop(1).map { listOf(it.contoh, "± ${it.db} dB") },
@@ -384,7 +384,7 @@ object Materi {
                     "Saat sumber mendekat, gelombang bunyi di depannya \"dirapatkan\" sehingga panjang gelombang lebih pendek dan frekuensi lebih tinggi. " +
                         "Saat menjauh, gelombang \"direnggangkan\" sehingga frekuensi lebih rendah."
                 ),
-                Blok.Persamaan("f_p = (v + v_p) / (v − v_s) · f_s", "Efek Doppler",
+                Blok.Persamaan("f_p = \\frac{v + v_p}{v − v_s} \\cdot f_s", "Efek Doppler",
                     listOf(
                         "f_p" to "frekuensi yang didengar pendengar (Hz)",
                         "f_s" to "frekuensi sumber (Hz)",
@@ -424,7 +424,7 @@ object Materi {
                         "Radar: prinsipnya sama (waktu bolak-balik), tetapi memakai gelombang elektromagnetik, bukan bunyi.",
                     )
                 ),
-                Blok.Persamaan("d = v · t / 2", "Jarak dari waktu gema (pergi-pulang dibagi dua)"),
+                Blok.Persamaan("d = \\frac{v \\cdot t}{2}", "Jarak dari waktu gema (pergi-pulang dibagi dua)"),
                 Blok.Contoh(
                     "Sonar kapal menerima gema 0,8 s setelah memancarkan bunyi. Cepat rambat bunyi di air laut 1.500 m/s. Berapa kedalaman laut?",
                     "d = v × t / 2 = 1.500 × 0,8 / 2 = 600 m.",
@@ -454,9 +454,9 @@ object Materi {
                 ),
                 Blok.Paragraf("Solusinya: kedua HP bergantian menjadi pengirim dan penerima, dan masing-masing mengukur dengan jamnya sendiri."),
                 Blok.Ilustrasi("tahap", "Tahap 1: HP A mengirim, HP B menerima. Tahap 2: HP B mengirim, HP A menerima."),
-                Blok.Persamaan("Δt_A = T₀ + D / v", "Selang yang diukur HP A", listOf("T₀" to "selisih waktu kirim (termasuk selisih jam), tidak diketahui", "D" to "jarak kedua HP (m)")),
-                Blok.Persamaan("Δt_B = D / v − T₀", "Selang yang diukur HP B"),
-                Blok.Persamaan("Δt = Δt_A + Δt_B = 2D / v", "Dijumlahkan: T₀ hilang!"),
+                Blok.Persamaan("Δt_A = T_0 + \\frac{D}{v}", "Selang yang diukur HP A", listOf("T_0" to "selisih waktu kirim (termasuk selisih jam), tidak diketahui", "D" to "jarak kedua HP (m)")),
+                Blok.Persamaan("Δt_B = \\frac{D}{v} − T_0", "Selang yang diukur HP B"),
+                Blok.Persamaan("Δt = Δt_A + Δt_B = \\frac{2D}{v}", "Dijumlahkan: T₀ hilang!"),
                 Blok.Contoh(
                     "HP A mencatat Δt_A = +${f(DT_A, 1)} ms dan HP B mencatat Δt_B = ${f(DT_B, 1)} ms. Jarak kedua HP 2 m. Hitung v.",
                     "Δt = ${f(DT_A, 1)} + (${f(DT_B, 1)}) = ${f(DT_A + DT_B, 1)} ms = ${f((DT_A + DT_B) / 1000, 4)} s.\n" +
@@ -492,12 +492,12 @@ object Materi {
                     "Satu pengukuran saja belum cukup: di dalam HP ada jarak kecil antara speaker dan mikrofon yang ikut terukur. " +
                         "Karena itu Δt diukur di beberapa jarak, lalu dibuat grafik Δt terhadap D."
                 ),
-                Blok.Persamaan("Δt = a + b · D", "Model garis lurus (regresi linear)",
+                Blok.Persamaan("Δt = a + b \\cdot D", "Model garis lurus (regresi linear)",
                     listOf("b" to "gradien (ms/m)", "a" to "intersep (ms): koreksi geometri speaker–mikrofon")),
-                Blok.Persamaan("v = 2000 / b", "Cepat rambat dari gradien (b dalam ms/m)"),
-                Blok.Persamaan("Δv = v · (Δb / b)", "Ketidakpastian (ralat) v"),
-                Blok.Persamaan("R² = 1 − SS_res / SS_tot", "Kelinearan grafik: makin mendekati 1, makin lurus"),
-                Blok.Persamaan("galat = |v − v_teori| / v_teori × 100%", "Perbandingan dengan teori"),
+                Blok.Persamaan("v = \\frac{2000}{b}", "Cepat rambat dari gradien (b dalam ms/m)"),
+                Blok.Persamaan("Δv = v \\cdot \\frac{Δb}{b}", "Ketidakpastian (ralat) v"),
+                Blok.Persamaan("R^2 = 1 − \\frac{SS_{res}}{SS_{tot}}", "Kelinearan grafik: makin mendekati 1, makin lurus"),
+                Blok.Persamaan("galat = \\frac{|v − v_{teori}|}{v_{teori}} \\times 100\\%", "Perbandingan dengan teori"),
                 Blok.Contoh(
                     "Dari grafik diperoleh gradien b = ${f(B_CONTOH, 2)} ms/m. Suhu ruang 27 °C. Hitung v dan galatnya.",
                     "v = 2000 / ${f(B_CONTOH, 2)} = ${f(vGradien, 1)} m/s.\n" +

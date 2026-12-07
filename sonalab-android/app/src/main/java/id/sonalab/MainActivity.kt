@@ -2246,8 +2246,8 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
         // rumus + intensitas saat ini
-        kol.addView(blokView(Materi.Blok.Persamaan("β = 10 · log(I / I₀)", "Taraf intensitas bunyi",
-            listOf("β" to "taraf intensitas (dB)", "I" to "intensitas bunyi (W/m²)", "I₀" to "10⁻¹² W/m², ambang pendengaran"))))
+        kol.addView(blokView(Materi.Blok.Persamaan("β = 10 \\log \\frac{I}{I_0}", "Taraf intensitas bunyi",
+            listOf("β" to "taraf intensitas (dB)", "I" to "intensitas bunyi (W/m²)", "I_0" to "10⁻¹² W/m², ambang pendengaran"))))
         val ti = tv("", 13.5f, warna = TEKS_REDUP).apply { setPadding(dp(4), 0, dp(4), dp(14)); setLineSpacing(0f, 1.2f) }
         teksIntensitas = ti
         kol.addView(ti)
@@ -2576,18 +2576,19 @@ class MainActivity : Activity() {
             background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0x12FF5A1F); setStroke(dp(1), 0x55FF5A1F) }
             setPadding(dp(16), dp(14), dp(16), dp(14))
             addView(tv(bl.nama.uppercase(), 11f, true, AKSEN_LEMBUT).apply { letterSpacing = 0.06f })
-            // rumus panjang diperkecil agar tetap satu baris di layar ±360 dp
-            addView(tv(bl.rumus, if (bl.rumus.length > 22) 17f else if (bl.rumus.length > 16) 20f else 23f, warna = TEKS).apply {
-                typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
-                gravity = Gravity.CENTER
-                setPadding(0, dp(12), 0, if (bl.keterangan.isEmpty()) dp(6) else dp(12))
-            }, LinearLayout.LayoutParams(-1, -2))
+            // rumus ditata seperti buku (pecahan bertumpuk, akar, indeks); otomatis mengecil bila terlalu lebar
+            addView(RumusView(this@MainActivity, bl.rumus, 24f), LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(10); bottomMargin = if (bl.keterangan.isEmpty()) dp(4) else dp(10)
+            })
+            if (bl.keterangan.isNotEmpty()) {
+                addView(View(this@MainActivity).apply { setBackgroundColor(0x26FF5A1F) }, LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(6) })
+            }
             bl.keterangan.forEach { (s, a) ->
                 addView(baris(
-                    tv(s, 13.5f, true, TEKS).apply { typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC); minWidth = dp(54) },
+                    RumusView(this@MainActivity, s, 15f, tengah = false).apply { minimumWidth = dp(58) }
+                        .also { it.layoutParams = LinearLayout.LayoutParams(-2, -2) },
                     tv(a, 13f, warna = TEKS_REDUP).also { it.layoutParams = LinearLayout.LayoutParams(0, -2, 1f) },
-                    tengah = false,
-                ).apply { setPadding(0, dp(3), 0, dp(3)) })
+                ).apply { setPadding(0, dp(1), 0, dp(1)) })
             }
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
         }
@@ -2740,7 +2741,7 @@ class MainActivity : Activity() {
             b.rumus.forEachIndexed { j, r ->
                 if (j > 0) k.addView(View(this).apply { setBackgroundColor(0x14FFFFFF) }, LinearLayout.LayoutParams(-1, dp(1)))
                 k.addView(kolom(
-                    tv(r.rumus, if (r.rumus.length > 24) 16f else 18.5f).apply { typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC) },
+                    RumusView(this, r.rumus, 20f, tengah = false).also { it.layoutParams = LinearLayout.LayoutParams(-1, -2) },
                     tv(r.nama, 12.5f, warna = TEKS_REDUP),
                 ).apply { setPadding(0, dp(8), 0, dp(8)) })
             }
