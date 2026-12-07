@@ -285,6 +285,11 @@ Taraf intensitas dibahas lengkap di Materi Bab 5, dengan tombol langsung ke alat
 ### Suara Kak Gelo
 
 Suara Kak Gelo **ditetapkan** dan tidak bisa diubah: suara bahasa Indonesia ke-6 yang terpasang di HP (urut nama), dengan nada dan kecepatan normal. Ini sama dengan "Suara 6" di versi 1.6–1.7. Bila HP tidak punya suara ke-6, Kak Gelo memakai suara bahasa Indonesia bawaan HP. Pengguna hanya bisa menyalakan atau mematikan suara (tombol *Suara nyala/mati* di layar Kak Gelo).
+
+Supaya tidak monoton, cara bicaranya diatur otomatis tanpa mengganti suara:
+- **Per kalimat, dengan jeda alami.** Jeda lebih panjang antar-paragraf, dan mulut avatar ikut diam saat jeda.
+- **Intonasi sesuai jenis kalimat.** Pertanyaan sedikit naik, seruan lebih ceria, kalimat pembuka lebih hangat, dan kalimat yang berisi angka atau rumus dibaca sedikit lebih pelan. Ada juga variasi nada halus antarkalimat.
+- **Simbol dibaca seperti guru.** Misalnya "m/s" menjadi "meter per sekon", "Δt" menjadi "delta t", "°C" menjadi "derajat Celsius", lalu "×", "±", "≈", "λ", "dB", "Hz", dan seterusnya. Logikanya ada di `Intonasi.kt` dan diuji di `IntonasiTest`.
 ### Praktikum per peran
 
 Di tab **Praktikum**, tiap HP memilih peran, lalu masuk ke halaman sendiri yang berisi langkah bernomor. Langkah yang sudah beres otomatis tercentang hijau, dan langkah berikutnya terbuka sendiri.

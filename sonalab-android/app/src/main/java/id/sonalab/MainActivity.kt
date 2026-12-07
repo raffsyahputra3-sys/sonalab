@@ -579,8 +579,9 @@ class MainActivity : Activity() {
                 ttsSiap = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
                 pasangSuaraKak() // suara tetap Kak Gelo (Suara 6)
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(id: String?) { main.post { jsBicara("Avatar.talkStart()") } }
-                    override fun onDone(id: String?) { main.post { jsBicara("Avatar.talkStop()") } }
+                    // jeda antar-kalimat ("jeda_*") tidak menggerakkan mulut: avatar ikut diam sejenak
+                    override fun onStart(id: String?) { if (id?.startsWith("jeda") != true) main.post { jsBicara("Avatar.talkStart()") } }
+                    override fun onDone(id: String?) { if (id?.startsWith("jeda") != true) main.post { jsBicara("Avatar.talkStop()") } }
                     @Deprecated("Deprecated in Java")
                     override fun onError(id: String?) { main.post { jsBicara("Avatar.talkStop()") } }
                 })
@@ -593,10 +594,19 @@ class MainActivity : Activity() {
 
     /** Kak Gelo membacakan teks (atau beranimasi tanpa suara). Diam saat pengukuran agar tidak mengganggu mikrofon. */
     private fun ucapkan(teks: String) {
-        val bersih = teks.replace("\u2192", "").replace("\u203A", "").replace(Regex("\\s+"), " ").trim()
         if (suaraTutor && ttsSiap && !sedangUkur) {
-            tts?.speak(bersih, TextToSpeech.QUEUE_FLUSH, null, "gelo")
+            // dibacakan per kalimat dengan intonasi & jeda alami (suara tetap Suara 6)
+            val t = tts ?: return
+            val segmen = Intonasi.segmen(teks)
+            segmen.forEachIndexed { i, s ->
+                t.setPitch(s.nada)
+                t.setSpeechRate(s.laju)
+                t.speak(s.teks, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "gelo_$i")
+                if (s.jedaMs > 0) t.playSilentUtterance(s.jedaMs, TextToSpeech.QUEUE_ADD, "jeda_$i")
+            }
+            t.setPitch(1.0f); t.setSpeechRate(1.0f)
         } else {
+            val bersih = Intonasi.bersihkan(teks).replace(Regex("\\s+"), " ")
             jsBicara("Avatar.speakSilent(" + JSONObject.quote(bersih.take(220)) + ")")
         }
     }
