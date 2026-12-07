@@ -20,8 +20,8 @@ android {
         minSdk = 26
         targetSdk = 34
         // Naikkan keduanya setiap rilis; tag GitHub = "v" + versionName (mis. v1.1)
-        versionCode = 11
-        versionName = "1.8"
+        versionCode = 12
+        versionName = "1.8.1"
     }
 
     signingConfigs {
