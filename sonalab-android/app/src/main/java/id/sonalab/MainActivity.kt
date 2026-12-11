@@ -1190,6 +1190,7 @@ class MainActivity : Activity() {
                     badan.addView(PerangkatView(this, PerangkatView.DUA_HP).apply { aktif = true }, LinearLayout.LayoutParams(-1, dp(120)))
                     badan.addView(tv("Menunggu Penerima…", 14f, true, AKSEN_LEMBUT).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
                     if (peran != 1) badan.addView(pil("Mulai menunggu", true) { jadiHp1() })
+                    else badan.addView(pil("Mulai ulang menunggu", false) { jadiHp1() })
                 } else {
                     tersambung.forEach { (slot, nama) ->
                         badan.addView(barisCek("HP ${slot + 1} · $nama", true, null) {})

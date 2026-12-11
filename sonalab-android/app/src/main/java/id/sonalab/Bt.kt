@@ -63,16 +63,29 @@ class BtLink(
         mendengar = true
         Thread {
             try {
-                val sv = a.listenUsingRfcommWithServiceRecord("SonaLab", UUID_SONALAB)
+                // Socket "insecure": lebih andal untuk RFCOMM antar-HP yang sudah di-pair. Socket "secure"
+                // sering gagal handshake walau di Pengaturan Bluetooth kedua HP sudah tampak tersambung.
+                val sv = a.listenUsingInsecureRfcommWithServiceRecord("SonaLab", UUID_SONALAB)
                 server = sv
                 onStatus(if (koneksi.isEmpty()) "Menunggu HP lain menyambung..." else "Tersambung ${koneksi.size} HP, menunggu HP lain...")
+                var gagal = 0
                 while (!tutup && koneksi.size < Ranging.MAKS_PEMANCAR) {
-                    val s = sv.accept() ?: break
+                    // Satu percobaan gagal tidak boleh mematikan pendengar; coba lagi beberapa kali
+                    // agar Penerima masih sempat menyambung tanpa harus menekan "Mulai ulang menunggu".
+                    val s = try {
+                        sv.accept()
+                    } catch (e: Exception) {
+                        if (tutup) break
+                        if (++gagal >= 5) throw e
+                        Thread.sleep(300)
+                        continue
+                    } ?: break
+                    gagal = 0
                     val slot = (1..Ranging.MAKS_PEMANCAR).first { k -> koneksi.none { it.slot == k } }
                     val k = Koneksi(s, s.outputStream, s.remoteDevice.name ?: s.remoteDevice.address, slot)
                     koneksi.add(k)
-                    kirimKe(slot, Protokol.halo(slot))
                     onStatus("HP ${slot + 1} tersambung: ${k.nama}")
+                    kirimKe(slot, Protokol.halo(slot))
                     Thread { baca(k) }.start()
                 }
             } catch (e: Exception) {
@@ -94,8 +107,15 @@ class BtLink(
             try {
                 onStatus("Menyambung ke ${device.name ?: device.address}...")
                 adapter.cancelDiscovery()
-                val s = device.createRfcommSocketToServiceRecord(UUID_SONALAB)
-                s.connect()
+                // Socket "insecure": cocok dengan pendengar (insecure) di HP 1 dan tidak gagal
+                // handshake pada HP yang sudah di-pair.
+                val s = device.createInsecureRfcommSocketToServiceRecord(UUID_SONALAB)
+                try {
+                    s.connect()
+                } catch (e: Exception) {
+                    try { s.close() } catch (_: Exception) {}
+                    throw e
+                }
                 val k = Koneksi(s, s.outputStream, device.name ?: device.address, 0)
                 koneksi.add(k)
                 onStatus("Tersambung ke ${k.nama}")
