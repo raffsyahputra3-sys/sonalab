@@ -167,8 +167,8 @@ object KnowledgeBase {
             "Pairing dilakukan sekali di luar app:\n" +
                 "1) Buka Pengaturan > Bluetooth di kedua HP, nyalakan.\n" +
                 "2) Di salah satu HP, cari nama HP satunya, ketuk, lalu setujui kode pairing di kedua HP.\n" +
-                "3) Setelah berstatus \"Terpasang\", kembali ke SonaLab. Di HP Penerima, langkah \"Sambungkan ke Pengirim\" akan menampilkannya.\n" +
-                "Kalau nama HP tidak muncul saat mencari, ketuk \"Buat HP ini terlihat\" di langkah 2 pada HP yang dicari."
+                "3) Setelah berstatus \"Terpasang\", kembali ke SonaLab. Di HP Penerima, ketuk \"Cari HP SonaLab\" \u2014 hanya HP yang sedang menjalankan SonaLab yang muncul di daftar.\n" +
+                "Pastikan HP Pengirim sudah di langkah \"Tunggu Penerima\" lebih dulu. Kalau nama HP tidak muncul saat mencari di Pengaturan, ketuk \"Buat HP ini terlihat\" di langkah 2 pada HP yang dicari."
         ),
 
         Entri(

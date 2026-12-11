@@ -5,9 +5,12 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -21,6 +24,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelUuid
 import android.os.SystemClock
 import android.text.InputType
 import android.view.Gravity
@@ -113,6 +117,10 @@ class MainActivity : Activity() {
     private var bt: BtLink? = null
     private var adapter: BluetoothAdapter? = null
     private var tugasIzin: (() -> Unit)? = null
+    // HP yang benar-benar menjalankan SonaLab (dari kueri SDP): hanya ini yang boleh muncul di daftar sambung.
+    private val uuidSonalab = ParcelUuid(BtLink.UUID_SONALAB)
+    private val hpSonalab = LinkedHashSet<String>() // alamat perangkat
+    private var sonalabDicari = false
     private val pembaru by lazy { Pembaru(this) }
 
     // ---------- tutor offline ----------
@@ -334,6 +342,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        try { registerReceiver(penerimaSonalab, IntentFilter(BluetoothDevice.ACTION_UUID)) } catch (_: Exception) {}
         pembaru.lanjutkanSetelahIzin()
         // kembali dari Pengaturan Bluetooth / pairing: segarkan centang langkah
         if (::konten.isInitialized && layar == "praktikum" && !sedangUkur && turIdx < 0) { simpanMasukan(); tampil("praktikum") }
@@ -342,6 +351,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        try { unregisterReceiver(penerimaSonalab) } catch (_: Exception) {}
         meterJalan = false // jangan biarkan mikrofon menyala di latar belakang
     }
 
@@ -883,6 +893,37 @@ class MainActivity : Activity() {
         return a
     }
 
+    /**
+     * Hasil kueri SDP: tandai hanya HP yang mengiklankan layanan SonaLab (UUID_SONALAB).
+     * Perangkat lain yang kebetulan ter-*pair* (earbud, jam, speaker, HP lain) tidak ikut terlihat.
+     */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private val penerimaSonalab = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            if (i?.action != BluetoothDevice.ACTION_UUID) return
+            val d = i.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
+            val uuids = i.getParcelableArrayExtra(BluetoothDevice.EXTRA_UUID)
+            val ada = uuids?.any { (it as? ParcelUuid) == uuidSonalab } == true
+            if (ada) hpSonalab.add(d.address) else hpSonalab.remove(d.address)
+            if (layar == "praktikum") { simpanMasukan(); tampil("praktikum") }
+        }
+    }
+
+    /**
+     * Cari HP SonaLab di antara perangkat yang sudah di-*pair*: cek cache SDP dulu, lalu paksa kueri
+     * SDP baru. HP Pengirim harus sedang di langkah "Tunggu Penerima" agar layanannya terdaftar.
+     */
+    @SuppressLint("MissingPermission")
+    private fun cariHpSonalab() = denganIzin {
+        if (btSiap() == null) return@denganIzin
+        val daftar = terpasang()
+        daftar.forEach { d -> try { if (d.uuids?.contains(uuidSonalab) == true) hpSonalab.add(d.address) } catch (_: Exception) {} }
+        daftar.forEach { d -> try { d.fetchUuidsWithSdp() } catch (_: Exception) {} }
+        sonalabDicari = true
+        simpanMasukan(); tampil("praktikum")
+    }
+
     private fun jadiHp1() = denganIzin {
         val a = btSiap() ?: return@denganIzin
         peran = 1
@@ -977,6 +1018,7 @@ class MainActivity : Activity() {
         if (p != peranUI) {
             bt?.batal(); bt = null; peran = 0; slotSaya = 0
             statusBt = "Belum tersambung."
+            hpSonalab.clear(); sonalabDicari = false
         }
         peranUI = p
         langkahDibuka = null
@@ -987,6 +1029,7 @@ class MainActivity : Activity() {
     private fun putuskan() {
         bt?.batal(); bt = null; peran = 0; slotSaya = 0
         statusBt = "Belum tersambung."
+        hpSonalab.clear(); sonalabDicari = false
         tampil("praktikum")
     }
 
@@ -1055,6 +1098,8 @@ class MainActivity : Activity() {
         val k = keadaanAlur()
         // Pengirim: begitu Bluetooth & izin siap, langsung mulai menunggu Penerima
         if (pengirim && peran != 1 && k.btNyala && k.izinOk) main.post { if (layar == "praktikum" && peranUI == "pengirim" && peran != 1) jadiHp1() }
+        // Penerima: begitu masuk layar ini, cari HP SonaLab sekali otomatis (bisa diulang lewat tombol "Cari")
+        if (!pengirim && !sonalabDicari && k.btNyala && k.izinOk) main.post { if (layar == "praktikum" && peranUI == "penerima" && !sonalabDicari) cariHpSonalab() }
         val langkah = if (pengirim) AlurPraktikum.pengirim(k) else AlurPraktikum.penerima(k)
         val aktif = AlurPraktikum.aktif(langkah)
 
@@ -1248,31 +1293,30 @@ class MainActivity : Activity() {
                     badan.addView(barisCek("Tersambung" + if (slotSaya > 0) " sebagai HP ${slotSaya + 1}" else "", true, null) {})
                     badan.addView(pil("Putuskan", false) { putuskan() })
                 } else {
-                    badan.addView(teksLangkah("Pastikan HP Pengirim sudah membuka langkah \"Tunggu Penerima\". Lalu ketuk nama HP Pengirim:"))
-                    val daftar = terpasang()
-                    if (daftar.isEmpty()) {
-                        badan.addView(teksLangkah("Belum ada HP terpasang. Selesaikan langkah 2 dulu."))
-                    }
-                    // HP di atas; earbuds, speaker, jam tangan dsb. di bawah dan diredupkan
-                    fun hp(d: android.bluetooth.BluetoothDevice) = try {
-                        d.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.PHONE
-                    } catch (_: Exception) { true }
-                    daftar.sortedBy { if (hp(it)) 0 else 1 }.forEach { dev ->
-                        val bukanHp = !hp(dev)
-                        badan.addView(LinearLayout(this).apply {
-                            orientation = LinearLayout.HORIZONTAL
-                            gravity = Gravity.CENTER_VERTICAL
-                            background = kaca(radius = 18)
-                            setPadding(dp(14), dp(12), dp(14), dp(12))
-                            alpha = if (bukanHp) 0.55f else 1f
-                            addView(kotakIkon(R.drawable.ic_phone))
-                            addView(kolom(tv(dev.name ?: "Tanpa nama", 15f, true),
-                                tv(if (bukanHp) "bukan HP" else dev.address, 11.5f, warna = TEKS_REDUP))
-                                .apply { setPadding(dp(12), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
-                            addView(pil("Sambung", true) { sambungKe(dev) })
-                            isClickable = true
-                            setOnClickListener { sambungKe(dev) }
-                        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+                    badan.addView(teksLangkah("Hanya HP yang menjalankan SonaLab yang muncul di daftar ini. " +
+                        "Pastikan HP Pengirim sudah membuka langkah \"Tunggu Penerima\", lalu ketuk Cari."))
+                    badan.addView(baris(pil("Cari HP SonaLab", true) { cariHpSonalab() })
+                        .apply { setPadding(0, dp(2), 0, dp(8)) })
+                    val daftar = terpasang().filter { hpSonalab.contains(it.address) }
+                    when {
+                        daftar.isNotEmpty() -> daftar.forEach { dev ->
+                            badan.addView(LinearLayout(this).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                background = kaca(radius = 18)
+                                setPadding(dp(14), dp(12), dp(14), dp(12))
+                                addView(kotakIkon(R.drawable.ic_phone))
+                                addView(kolom(tv(dev.name ?: "Tanpa nama", 15f, true),
+                                    tv("SonaLab \u00B7 siap disambung", 11.5f, warna = HIJAU))
+                                    .apply { setPadding(dp(12), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                                addView(pil("Sambung", true) { sambungKe(dev) })
+                                isClickable = true
+                                setOnClickListener { sambungKe(dev) }
+                            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+                        }
+                        terpasang().isEmpty() -> badan.addView(teksLangkah("Belum ada HP terpasang. Selesaikan langkah 2 dulu."))
+                        sonalabDicari -> badan.addView(teksLangkah("Belum ada HP SonaLab terlihat. Pastikan HP Pengirim sudah di langkah \"Tunggu Penerima\" dan Bluetooth-nya menyala, lalu ketuk Cari lagi."))
+                        else -> badan.addView(teksLangkah("Ketuk \"Cari HP SonaLab\" untuk menemukan HP Pengirim."))
                     }
                     if (peran == 2) badan.addView(tv(statusBt, 13f, warna = AKSEN_LEMBUT).apply { setPadding(0, dp(6), 0, 0) })
                 }
